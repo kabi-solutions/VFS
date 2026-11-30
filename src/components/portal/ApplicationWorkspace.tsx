@@ -112,6 +112,7 @@ export function ApplicationWorkspace({ role }: { role: WorkspaceRole }) {
   const [conds, setConds] = useState<Condition[]>([]);
   const [draws, setDraws] = useState<DrawSchedule[]>([]);
   const [creditChecks, setCreditChecks] = useState<CreditCheck[]>([]);
+  const [reusableCreditCheck, setReusableCreditCheck] = useState<CreditCheck | null>(null);
   const [borrower, setBorrower] = useState<User | null>(null);
   const [processors, setProcessors] = useState<User[]>([]);
   const [lenderOrgs, setLenderOrgs] = useState<Organization[]>([]);
@@ -132,6 +133,7 @@ export function ApplicationWorkspace({ role }: { role: WorkspaceRole }) {
     setConds(detail.conditions);
     setDraws(detail.draws ?? []);
     setCreditChecks(detail.creditChecks ?? []);
+    setReusableCreditCheck(detail.reusableCreditCheck ?? null);
     setBorrower(detail.borrower);
     if (!detail.application) return;
 
@@ -407,6 +409,7 @@ export function ApplicationWorkspace({ role }: { role: WorkspaceRole }) {
           applicationId={app.id}
           role={role}
           checks={creditChecks}
+          reusableCheck={reusableCreditCheck}
           onChanged={refresh}
           onMessage={(m) => {
             setError(null);

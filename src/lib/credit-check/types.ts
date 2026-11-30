@@ -19,6 +19,12 @@ export type CreditScoreSummary = {
   pulled_at: string | null;
   bureau: string | null;
   notes: string | null;
+  /** Optional multi-score extraction (FICO / Vantage / bureau variants). */
+  scores?: Array<{
+    score: number;
+    score_model: string | null;
+    bureau: string | null;
+  }>;
 };
 
 export type CreditCheckDocumentPayload = {
@@ -45,6 +51,14 @@ export type CreditCheck = {
   authorized_by: string | null;
   authorized_at: string | null;
   completed_at: string | null;
+  /** completed_at + 10 days; reusable until this timestamp. */
+  expires_at: string | null;
+  attestation_accepted_at: string | null;
+  attestation_user_id: string | null;
+  attestation_version: string | null;
+  attestation_text_hash: string | null;
+  /** Prior completed check reused onto this file (same borrower, within validity). */
+  source_credit_check_id: string | null;
   notes: string | null;
   created_at: string;
   updated_at: string;

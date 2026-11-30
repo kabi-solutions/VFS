@@ -3,6 +3,10 @@ import {
   isAllowedUploadMime,
   MAX_UPLOAD_BYTES,
 } from "@/lib/apply/allowed-uploads";
+import { buildAttestationRecord } from "@/lib/credit/attestation";
+import { mergeScoreSummary, parseCreditReportBytes } from "@/lib/credit/parse-report";
+import { creditCheckExpiresAtIso } from "@/lib/credit/validity";
+import { mapCreditCheck } from "@/lib/credit-check";
 import { mapDocument } from "@/lib/data/mappers";
 import { getServerAppSession } from "@/lib/data/session-server";
 import { createClient } from "@/lib/supabase/server";
@@ -23,6 +27,7 @@ export async function POST(request: Request, { params }: Params) {
   const form = await request.formData();
   const file = form.get("file");
   const docType = String(form.get("doc_type") || "other");
+  const attestationAccepted = String(form.get("attestation_accepted") || "") === "true";
   if (!(file instanceof File)) return NextResponse.json({ error: "file is required" }, { status: 400 });
   if (file.size > MAX_UPLOAD_BYTES) {
     return NextResponse.json({ error: "File exceeds 25MB limit" }, { status: 400 });
@@ -34,6 +39,13 @@ export async function POST(request: Request, { params }: Params) {
         error:
           "Unsupported file type. Use PDF, JPEG, PNG, WEBP, HEIC, Word, or Excel.",
       },
+      { status: 400 },
+    );
+  }
+
+  if (docType === "credit_report" && !attestationAccepted) {
+    return NextResponse.json(
+      { error: "Credit report attestation is required before upload." },
       { status: 400 },
     );
   }
@@ -67,7 +79,7 @@ export async function POST(request: Request, { params }: Params) {
       storage_path,
       mime_type: file.type || null,
       file_size_bytes: file.size,
-      status: "pending",
+      status: docType === "credit_report" ? "received" : "pending",
       uploaded_by: session.user.id,
     })
     .select("*")
@@ -75,5 +87,46 @@ export async function POST(request: Request, { params }: Params) {
   if (docError || !docRow) {
     return NextResponse.json({ error: docError?.message || "Metadata insert failed" }, { status: 500 });
   }
-  return NextResponse.json({ document: mapDocument(docRow as Record<string, unknown>) }, { status: 201 });
+
+  let creditCheck = null;
+  if (docType === "credit_report") {
+    const now = new Date().toISOString();
+    const parsed = parseCreditReportBytes(bytes, mime);
+    const score_summary = mergeScoreSummary(null, parsed, now);
+    const attest = buildAttestationRecord(session.user.id, now);
+    const { data: checkRow, error: checkError } = await supabase
+      .from("credit_checks")
+      .insert({
+        application_id: applicationId,
+        status: "completed",
+        initiation_path: "borrower_initiated",
+        provider: "upload",
+        provider_fee_cents: 0,
+        vault_fee_cents: 0,
+        total_fee_cents: 0,
+        fee_status: "waived",
+        score_summary,
+        document_id: (docRow as { id: string }).id,
+        requested_by: session.user.id,
+        authorized_by: session.user.id,
+        authorized_at: now,
+        completed_at: now,
+        expires_at: creditCheckExpiresAtIso(now),
+        ...attest,
+        notes: "Score extracted from uploaded credit report.",
+      })
+      .select("*")
+      .single();
+    if (!checkError && checkRow) {
+      creditCheck = mapCreditCheck(checkRow as Record<string, unknown>);
+    }
+  }
+
+  return NextResponse.json(
+    {
+      document: mapDocument(docRow as Record<string, unknown>),
+      credit_check: creditCheck,
+    },
+    { status: 201 },
+  );
 }
