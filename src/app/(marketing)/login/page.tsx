@@ -63,6 +63,7 @@ export default function LoginPage() {
             <p className="body-lg mt-5">
               Do not share credentials. Vault will never ask for your password by email. Use Client
               Login with the portal password shown after Apply (or the one you chose during Apply).
+              Lost it? Use Forgot password on the login form.
             </p>
             <p className="mt-6 text-[0.9375rem] leading-relaxed text-steel">
               Read more under{" "}

@@ -9,8 +9,8 @@ export function ApplyFooterNote() {
 
   return (
     <p className="mx-auto mt-8 max-w-[36rem] text-center text-[0.875rem] text-steel">
-      {/* PLACEHOLDER — compliance disclosure / E-SIGN when live */}
-      No rates or approvals are quoted on this form.
+      No rates or approvals are quoted on this form. Submitting creates a Vector by Vault account for
+      diligence on your file — not a commitment to lend.
       {showMock ? (
         <span className="mt-2 block text-[0.8125rem] text-steel/80">
           {/* Dev-only note — not shown in production builds */}

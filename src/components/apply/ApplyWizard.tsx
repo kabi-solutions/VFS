@@ -644,9 +644,11 @@ export function ApplyWizard({
           Your file is on the record.
         </h2>
         <p className="mt-4 text-[1.0625rem] leading-relaxed text-steel">
-          Vector by Vault access was created for{" "}
+          Welcome to Vector by Vault. Access was created for{" "}
           <span className="font-medium text-charcoal">{result.email}</span>. Finish your package in
-          the borrower workspace — we will show what is still missing.
+          the borrower workspace — we will show what is still missing. Watch{" "}
+          <span className="font-medium text-charcoal">Notifications</span> in the portal for
+          information requests and status updates.
         </p>
         {result.uploadWarning ? (
           <p className="mt-4 rounded-2xl bg-amber-50 px-4 py-3 text-[0.875rem] leading-relaxed text-amber-950 ring-1 ring-amber-200/80">
@@ -660,11 +662,11 @@ export function ApplyWizard({
           </div>
           {result.portalPassword ? (
             <div className="rounded-2xl bg-green-mist/80 px-4 py-3">
-              <dt className="text-[0.8125rem] font-semibold text-green">Portal password</dt>
+              <dt className="text-[0.8125rem] font-semibold text-green">Your portal password</dt>
               <dd className="mt-1 font-mono text-[1.0625rem] text-ink">{result.portalPassword}</dd>
               <p className="mt-2 text-[0.8125rem] leading-relaxed text-steel">
-                Save this password. Use it with your email on Client Login anytime — no magic-link
-                email required.
+                Save this password now — it is shown once here. Use it with your email on Client
+                Login. If you lose it, use Forgot password on the login page.
               </p>
             </div>
           ) : null}

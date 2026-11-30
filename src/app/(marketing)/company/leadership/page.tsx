@@ -1,12 +1,5 @@
 import type { Metadata } from "next";
-import Image from "next/image";
-import {
-  FinalCta,
-  PageHero,
-  RelatedLinks,
-  Section,
-  SoftStage,
-} from "@/components/marketing/page";
+import { FinalCta, PageHero, RelatedLinks, Section, SoftStage } from "@/components/marketing/page";
 import { images } from "@/lib/marketing/images";
 
 export const metadata: Metadata = {
@@ -15,134 +8,46 @@ export const metadata: Metadata = {
     "Leadership at Vault Financial Services — institutional private lending for real estate investors.",
 };
 
-/* PLACEHOLDER — replace names, titles, bios, and headshots with Vault-approved content */
-const leaders = [
-  {
-    name: "Alex Rivera",
-    title: "Chief Executive Officer",
-    bio: "Sets credit posture and operating standards across originations, underwriting, and capital partnership diligence.",
-    image: {
-      src: "https://images.unsplash.com/photo-1560250097-0b93528c311a?auto=format&fit=crop&w=800&q=80",
-      alt: "Portrait of Vault CEO",
-    },
-  },
-  {
-    name: "Jordan Blake",
-    title: "Chief Credit Officer",
-    bio: "Owns underwriting policy, condition discipline, and file quality from package through clear to close.",
-    image: {
-      src: "https://images.unsplash.com/photo-1573496359142-b8d87734a5a2?auto=format&fit=crop&w=800&q=80",
-      alt: "Portrait of Vault Chief Credit Officer",
-    },
-  },
-  {
-    name: "Sam Nguyen",
-    title: "Head of Capital Markets",
-    bio: "Coordinates capital partner relationships, deployment reporting, and diligence readiness for new partner organizations.",
-    image: {
-      src: "https://images.unsplash.com/photo-1472099645785-5658abf4ff4e?auto=format&fit=crop&w=800&q=80",
-      alt: "Portrait of Vault Head of Capital Markets",
-    },
-  },
-  {
-    name: "Taylor Brooks",
-    title: "Head of Operations",
-    bio: "Runs processor routing, document workflows, and the audited lifecycle that borrowers see in the portal.",
-    image: {
-      src: "https://images.unsplash.com/photo-1580489944761-15a19d654956?auto=format&fit=crop&w=800&q=80",
-      alt: "Portrait of Vault Head of Operations",
-    },
-  },
+const seats = [
+  { title: "Credit & underwriting", body: "Owns underwriting policy, condition discipline, and file quality from package through clear to close." },
+  { title: "Capital markets", body: "Coordinates capital partner relationships, deployment reporting, and diligence readiness for new partner organizations." },
+  { title: "Operations", body: "Runs processor routing, document workflows, and the audited lifecycle borrowers see in Vector by Vault." },
+  { title: "Executive oversight", body: "Sets credit posture and operating standards across originations, underwriting, and capital partnership diligence." },
 ] as const;
 
 export default function LeadershipPage() {
   return (
     <>
-      <PageHero
-        eyebrow="Company"
-        title="Leadership"
-        description="The people accountable for credit quality, operating discipline, and capital partnership diligence at Vault."
-        primaryCta={{ href: "/company/about", label: "Our story" }}
-        secondaryCta={{ href: "/contact", label: "Contact Vault" }}
-        image={images.plans}
-      />
-
+      <PageHero eyebrow="Company" title="Leadership" description="Accountable seats for credit quality, operating discipline, and capital partnership diligence at Vault." primaryCta={{ href: "/company/about", label: "Our story" }} secondaryCta={{ href: "/contact", label: "Contact Vault" }} image={images.plans} />
       <Section>
         <div className="mx-auto max-w-[36rem] text-center">
           <h2 className="headline-lg text-balance">Accountable leadership</h2>
-          <p className="body-lg mt-5">
-            Credit, capital, and operations leadership accountable for file quality and partnership
-            diligence across Vault’s funding path.
-          </p>
+          <p className="body-lg mt-5">Named bios and headshots are shared on request for diligence. Public pages describe the seats accountable for file quality — not invented personal branding.</p>
         </div>
-
-        <ul className="mt-14 grid gap-10 sm:grid-cols-2">
-          {leaders.map((person) => (
-            <li key={person.name} className="flex flex-col gap-5 sm:flex-row sm:gap-6">
-              <div className="relative aspect-square w-full shrink-0 overflow-hidden rounded-[1.5rem] bg-green-mist sm:h-40 sm:w-40 sm:aspect-auto">
-                {/* PLACEHOLDER — commissioned headshots */}
-                <Image
-                  src={person.image.src}
-                  alt={person.image.alt}
-                  fill
-                  className="object-cover object-top"
-                  sizes="(max-width: 640px) 100vw, 160px"
-                />
-              </div>
-              <div className="min-w-0">
-                <p className="text-[1.25rem] font-semibold tracking-[-0.02em] text-ink">
-                  {person.name}
-                </p>
-                <p className="mt-1 text-[0.9375rem] font-medium text-green">{person.title}</p>
-                <p className="mt-3 text-[1.0625rem] leading-relaxed text-steel">{person.bio}</p>
-              </div>
+        <ul className="mt-14 grid gap-8 sm:grid-cols-2">
+          {seats.map((seat) => (
+            <li key={seat.title} className="rounded-[1.5rem] bg-paper/80 px-6 py-7 sm:px-8">
+              <p className="text-[1.25rem] font-semibold tracking-[-0.02em] text-ink">{seat.title}</p>
+              <p className="mt-3 text-[1.0625rem] leading-relaxed text-steel">{seat.body}</p>
             </li>
           ))}
         </ul>
       </Section>
-
       <SoftStage src={images.capital.src}>
         <div className="mx-auto max-w-[34rem] text-center">
           <h2 className="headline-lg text-balance text-ink">Credit and operations in one system</h2>
-          <p className="body-lg mt-5">
-            Leadership is measured by file quality — published stages, retained history, and clear
-            ownership from application through funding.
-          </p>
+          <p className="body-lg mt-5">Leadership is measured by file quality — published stages, retained history, and clear ownership from application through funding. Request a diligence pack via Contact for partner-facing bios.</p>
         </div>
       </SoftStage>
-
       <Section tone="paper">
-        <RelatedLinks
-          title="Related"
-          links={[
-            {
-              href: "/company/about",
-              label: "About Vault",
-              body: "Institutional private lending and operating model.",
-            },
-            {
-              href: "/company/careers",
-              label: "Careers",
-              body: "Open roles and how we hire — listings confirmed through Contact.",
-            },
-            {
-              href: "/trust/licensing",
-              label: "Licensing",
-              body: "Disclosures maintained under Trust.",
-            },
-          ]}
-        />
+        <RelatedLinks title="Related" links={[
+          { href: "/company/about", label: "About Vault", body: "Southern Nevada roots and national operating model." },
+          { href: "/contact", label: "Contact", body: "Request leadership bios or partner diligence materials." },
+          { href: "/capital-partners", label: "Capital partners", body: "Deploy capital into Vault-originated credit." },
+          { href: "/trust/licensing", label: "Licensing", body: "Request the compliance pack — no invented license IDs." },
+        ]} />
       </Section>
-
-      <FinalCta
-        imageSrc={images.capital.src}
-        title="Talk with Vault"
-        description="Questions about partnership, coverage, or a live file? Reach the team through Contact."
-        primaryHref="/contact"
-        primaryLabel="Contact Vault"
-        secondaryHref="/company/about"
-        secondaryLabel="Our story"
-      />
+      <FinalCta imageSrc={images.funded.src} title="Ready to put a file in motion?" description="Apply creates your borrower portal so documents and status live in one audited trail." />
     </>
   );
 }
