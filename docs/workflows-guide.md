@@ -1,36 +1,48 @@
 # VFS / Vector by Vault — Client Workflows Guide
 
-**Purpose:** Durable source of truth for every role workflow so the team can track product coverage and present to the client.  
+**Purpose:** Exhaustive source of truth for every role workflow so the team can track product coverage and present to the client.  
 **Live:** https://vfs-swart.vercel.app  
-**Client canvas:** Cursor Canvas `vfs-workflows-guide` (interactive role tabs — open beside chat in Cursor).  
-**Update rule:** When UX or lifecycle flows change, update this file (and the Cursor Canvas overview if the client presentation changes). See `AGENTS.md`.
+**Client canvas:** Cursor Canvas `vfs-workflows-guide` (high-level role tabs — open beside chat in Cursor).  
+**Code sync:** Keep requirements aligned with `src/lib/apply/package.ts` (soft package), `src/components/apply/ApplyWizard.tsx` + `ApplyPhasePanels.tsx` (Apply hard gates), `src/app/api/portal/applications/[id]/actions/route.ts` + `src/lib/data/actions.ts` (ops gates), `src/app/api/portal/applications/[id]/credit-checks/route.ts`, `src/lib/labels/status-labels.ts`, `src/lib/config/fit-criteria.ts`, and RLS in `supabase/migrations/*`. See `AGENTS.md`.
 
 ---
 
 ## 1. Roles
 
-| Role | Portal | Primary job |
+| Role | Portal home | Primary job |
 | --- | --- | --- |
-| **Borrower** | `/portal/borrower` | Apply, finish package, respond to info requests, authorize credit checks, request draws, track gates |
-| **Vault** (ops) | `/portal/vault` | Intake, LOI, assignments, credit checks, conditions oversight, orgs, attribution |
-| **Processor** | `/portal/processor` | Package assembly, info requests, docs, credit request, draw ops |
-| **Lender** | `/portal/lender` | Underwriting, conditions, clear to close, credit request, draw decisions |
-| **Escrow** | `/portal/escrow` | Closing prep / signing & funding document intake |
+| **Borrower** | `/portal/borrower` | Apply, finish soft package, respond to info requests, authorize credit checks, request draws, track gates |
+| **Vault** (ops) | `/portal/vault` | Intake, LOI, assignments, credit checks, conditions/draws oversight, closing/funding marks, orgs, attribution |
+| **Processor** | `/portal/processor` | Package assembly, info requests, docs, credit request, submit to UW, draw ops |
+| **Lender** | `/portal/lender` | Underwriting, conditions, clear to close, credit request, draw decisions, escrow assign |
+| **Escrow** | `/portal/escrow` | Closing prep → signing & funding document path; can mark funded |
 | **Brokers** (marketing, not a portal role) | `/brokers` | Referral form → Vault notification; borrower still Applies |
 
 Org types in schema also include `capital_partner` (partner apply surface); capital partners deploy as **lender** orgs on files.
+
+### 1.1 RLS / file access (`private.can_access_application`)
+
+| Role | Can see a file when |
+| --- | --- |
+| **vault** | Always |
+| **borrower** | `borrower_id = current user` |
+| **processor** | `processor_org_id = current org` **or** `assigned_processor_id = current user` **or** (`assigned_processor_id` is null **and** status ∈ `loi_issued`, `package_submission`, `info_requested`) |
+| **lender** | `lender_org_id = current org` **or** status ∈ `underwriting`, `clear_to_close`, `closing_prep`, `signing_funding`, `funded` |
+| **escrow** | `escrow_org_id = current org` **or** status ∈ `clear_to_close`, `closing_prep`, `signing_funding` |
+
+Related tables (`documents`, `conditions`, `draw_schedules`, `credit_checks`, `messages`, etc.) gate on the same application access helper. `broker_referrals` select is vault-only. Notifications: own rows, or vault can select all.
 
 ---
 
 ## 2. Auth paths
 
-| Path | Route | Behavior |
-| --- | --- | --- |
-| **Apply password** | `/apply` → create application | Sets portal password on the borrower user; opens borrower session when possible (“Open my portal”) |
-| **Client Login** | `/login` | Email + password or magic link; role comes from `users.role`, not the browser |
-| **Forgot / update password** | `/forgot-password`, `/update-password` | Supabase auth reset flow |
-| **Role portals** | `/portal/{borrower\|vault\|processor\|lender\|escrow}` | Middleware + session; demo role switcher only when `NEXT_PUBLIC_ENABLE_DEMO_ROLE_SWITCHER=true` |
-| **Auth callback** | `/auth/callback` | Magic-link / OAuth return |
+| Path | Route | Who | Required | System effects | Failure / next |
+| --- | --- | --- | --- | --- | --- |
+| **Apply password** | `/apply` → submit | Borrower | Email + optional “Choose a Vector by Vault password” (server generates `Vfs-…!` if blank); hard Apply fields (§4) | Creates/updates Auth user + `users` (role `borrower`); sets password; inserts `loan_applications` at `application_submitted`; status event; optional doc metadata; attempts `signInWithPassword` / magiclink OTP (`establishSession: true`); notifications `application_submitted` to borrower + vault (+ Slack when configured) | Auth/create errors surface as submit error; upload failures warn to re-upload in portal |
+| **Client Login** | `/login` | Any role | Email + password **or** magic link | Session; role from `users.role` (not browser) | Wrong credentials / missing email delivery |
+| **Forgot / update password** | `/forgot-password`, `/update-password` | Any | Supabase reset flow | Password updated | Token expired → restart reset |
+| **Role portals** | `/portal/{borrower\|vault\|processor\|lender\|escrow}` | Matching role | Valid session | Middleware + session; demo role switcher only if `NEXT_PUBLIC_ENABLE_DEMO_ROLE_SWITCHER=true` | Unauthorized → login |
+| **Auth callback** | `/auth/callback` | Any | Magic-link / OAuth return | Completes session | Invalid token |
 
 Mock mode (`NEXT_PUBLIC_DATA_SOURCE=mock`) uses local demo users; production uses Supabase Auth + `users` profile.
 
@@ -38,183 +50,603 @@ Mock mode (`NEXT_PUBLIC_DATA_SOURCE=mock`) uses local demo users; production use
 
 ## 3. End-to-end lifecycle (six client gates + internal statuses)
 
-Marketing “six gates” map to portal statuses:
+Marketing “six gates” map to portal statuses (`applicationStatusLabels` in `src/lib/labels/status-labels.ts`):
 
-| Client gate | Portal status(es) | Who moves it |
-| --- | --- | --- |
-| 1. Application | `application_submitted` | Borrower submits Apply |
-| 2. Initial review | `initial_review` | Vault starts review |
-| 3. Package | `loi_issued` → `package_submission` (+ soft completeness) | Vault issues LOI; processor/borrower finish package |
-| 4. Underwriting | `underwriting` | Processor submits package to lender |
-| 5. Clear to close | `clear_to_close` | Lender clears after conditions |
-| 6. Funding | `closing_prep` → `signing_funding` → `funded` | Vault/escrow path; Vault marks funded |
+| Client gate | Portal status(es) | Who moves it (primary UI) | Action API |
+| --- | --- | --- | --- |
+| 1. Application | `application_submitted` | Borrower submits Apply | Create application (not portal actions) |
+| 2. Initial review | `initial_review` | Vault **Start review** | `transition` → `initial_review` |
+| 3. Package | `loi_issued` → `package_submission` (+ soft completeness) | Vault **Generate LOI** then **Move to package** | `generate_loi`; `transition` → `package_submission` |
+| 4. Underwriting | `underwriting` | Processor **Submit to lender** (or lender issues conditions) | `transition` → `underwriting`; or `issue_conditions` |
+| 5. Clear to close | `clear_to_close` | Lender **Clear to close** | `transition` → `clear_to_close` |
+| 6. Funding | `closing_prep` → `signing_funding` → `funded` | Lender **Move to closing prep**; Escrow **Signing & funding** / **Mark funded** (Vault demo override also) | `transition` |
 
 Also: `info_requested` (loop), `denied`.
 
-Canonical order:
+**Canonical happy path:**
 
 `application_submitted` → `initial_review` → `loi_issued` → `package_submission` → (`info_requested` ↔ resume) → `underwriting` → `clear_to_close` → `closing_prep` → `signing_funding` → `funded`
 
-### 3.1 Info-request loops
+**Status event side effects** (`pushStatus` in actions route):
 
-1. Vault / processor / lender **Request info** with a note → status `info_requested`, `info_requested_from` stores prior stage; borrower notified (+ message).
-2. Borrower supplies docs/package updates.
-3. Ops **Resolve info** → file returns to `info_requested_from` (default `package_submission`).
+- Writes `status_events` row (`from_status`, `to_status`, `note`, `actor_id`).
+- Sets `denied_at` when `denied`; `funded_at` when `funded`.
+- Clears `info_requested_from` unless moving **to** `info_requested`.
+- Notifications on selected transitions: `denied`, `clear_to_close`, `funded` (see §12).
 
-### 3.2 LOI
-
-- Vault **Generate LOI** on `initial_review` → PDF attached as `doc_type: loi`, status `loi_issued`, notification fired.
-- Implementation: `src/lib/apply/loi-pdf.ts` + portal action `generate_loi`.
-
-### 3.3 Conditions (satisfy / waive)
-
-- Lender (or vault/processor) **Issue conditions** (sample or custom) while in underwriting.
-- Ops marks each condition `satisfied` | `waived` | `open`.
-- Clear to close is a separate status transition after diligence is ready — conditions UI does not auto-CTC.
-
-### 3.4 Assignments
-
-| Assignment | Actor | Effect |
-| --- | --- | --- |
-| Processor user | Vault | Sets `assigned_processor_id` + `processor_org_id` |
-| Lender org | Vault / processor | Sets `lender_org_id` |
-| Escrow org | Vault / processor / lender | Sets `escrow_org_id` |
-
-Access to a file is RLS-scoped via `private.can_access_application`.
-
-### 3.5 Draws
-
-- Applies to `rehab_fix_flip`, `ground_up`, `new_construction`.
-- Ops **Create draw schedule** (default milestone weights of loan amount).
-- Borrower **Request draw** → ops/lender Approve / Fund / Reject.
-- Table: `draw_schedules`; notifications on request and decisions.
-
-### 3.6 Notifications
-
-- In-app `notifications` table; optional Resend email + Slack webhook.
-- Triggers today include: application submitted, info requested, LOI, conditions, draws, funded/denied/CTC, broker referral, **credit check requested/completed/fee**.
-- Inbox: `/portal/{role}/notifications`.
-
-### 3.7 Broker referral
-
-- `/brokers` form → `POST /api/brokers/refer` → `broker_referrals` row + Vault staff notify (+ Slack when configured).
-- Brokers do not get a portal role; borrowers still enter via Apply / screener.
-
-### 3.8 Deal screener & calculators
-
-| Tool | Route | Algo / behavior |
-| --- | --- | --- |
-| Deal screener | `/screener` | Four fields → fit band `likely` / `edge` / `unclear` from loan size vs `FIT_LOAN_SIZE_*` — **not a credit decision** |
-| Fix & flip | `/resources/tools/fix-flip` | Client-side ARV / basis / profit framing |
-| Bridge cash-to-close | `/resources/tools/bridge-cash-to-close` | Cash-to-close estimate |
-| DSCR | `/resources/tools/dscr` | DSCR calculator (no published minimum DSCR as policy) |
-| Draw schedule | `/resources/tools/draw-schedule` | Milestone % helper |
-
-Calculators carry a diligence disclaimer (`src/lib/config/calculator-disclaimer.ts`). Do **not** invent hard credit-score cutoffs on marketing pages.
+Vault UI also exposes a **Demo override** chip strip for forced status jumps (demo / mock tooling).
 
 ---
 
-## 4. Apps / algorithms
+## 4. Apply workflow (Borrower) — exhaustive substeps
 
-| Capability | Where | Notes |
+**Who:** Prospective borrower (unauthenticated until submit).  
+**Entry:** `/apply` (optional query prefill from screener/calculators — see §14).  
+**Draft:** `applyDraftStore` persists package locally; resume prompt on return.  
+**Soft vs hard:** Soft package gaps never block submit. Hard gates block Next/Submit only on Deal phase items below.
+
+### 4.0 Soft-completeness engine
+
+- Function: `getPackageCompleteness(pkg, loanType, docTypes)` in `src/lib/apply/package.ts`.
+- Severity: items are `required_for_package` (soft) or conceptually recommended; UI shows missing list + percent.
+- On submit / package save: `loan_applications.package_complete = (missing.length === 0)`.
+- Portal: `PackageCompletenessPanel` + borrower `PackageContinuationForm`.
+
+### 4.1 Phase: Your deal (~2 minutes) — hard gates
+
+#### Step: Property (`deal` / `property`)
+
+| Item | Required? | Notes |
 | --- | --- | --- |
-| **Package completeness scoring** | `getPackageCompleteness()` in `src/lib/apply/package.ts` | Soft-required gaps; `package_complete` boolean; UI `PackageCompletenessPanel` |
-| **Fit / screener evaluation** | `DealScreener` + `fit-criteria.ts` | Size/product shape only |
-| **Calculators** | `src/components/marketing/tools/*` | Client-side; no underwriting commitment |
-| **Draw schedule logic** | Portal seed weights 25/35/25/15 of loan amount | Editable notes/status; not a funding commitment |
-| **LOI generation** | `buildLoiPdf` | PDF + `loi_documents` registry |
-| **Notification triggers** | `src/lib/notify.ts` + action routes | Service-role insert; optional email/Slack |
-| **Credit check** | `src/lib/credit-check/*` | Provider interface + fees — see §5 |
+| Subject property street address (`subject_property.address`) | **Hard** to continue | Min length 3 |
+| Property type (`property_type`: `sfr` \| `condo` \| `pud` \| `units_2_4` \| `units_5_plus`) | Soft later | Chip “helps” on Deal; soft-required in profile detail |
+| Transaction type (`purchase` \| `rate_term_refinance` \| `cash_out_refinance`) | Soft later | Shown on Deal loan-adjacent UI |
+
+**Next:** Loan. **Failure:** Stay on step with hard error.
+
+#### Step: Loan (`deal` / `loan`)
+
+| Item | Required? | Notes |
+| --- | --- | --- |
+| Loan type (`loan_type`) | **Hard** | `private_money`, `rehab_fix_flip`, `bridge`, `ground_up`, `new_construction`, `dscr_non_qm` |
+| Loan amount (`loan_request.loan_amount`) | **Hard** | Parsed money > 0 |
+| Ground-up force | **Hard** when triggered | If Level 5 / 50%+ expansion / `requesting_ground_up`, loan type must be `ground_up` or `new_construction` (`resolveForcedGroundUpLoanType`) |
+| Loan term (`loan_term_years`: `1` \| `2`) | Soft | |
+| Exit strategy / hold months (Deal helpers) | Soft | Prefill may set hold from screener timeline |
+| Purchase price / ARV / rehab budget fields | Soft | Soft rules in package detail |
+
+**Next:** Contact. **Failure:** Hard errors block Next.
+
+#### Step: Contact (`deal` / `contact`)
+
+| Item | Required? | Notes |
+| --- | --- | --- |
+| First name | **Hard** | |
+| Last name | **Hard** | |
+| Email | **Hard** | Valid email format |
+| Cell phone | **Hard** | Min length 7 |
+| Business-purpose attestation (`business_purpose_attested`) | **Hard** | Exact copy: `BUSINESS_PURPOSE_ATTESTATION` |
+| Portal password | Optional | If blank, server generates; shown once after submit |
+| Co-borrower toggle | Optional | Soft package expands if on |
+
+**Next:** Profile (or Submit from contact when finishing Deal-only path via Continue). Submit allowed with soft gaps.
+
+### 4.2 Phase: Your profile — soft package (complete in Apply or portal)
+
+#### Step: Borrower (`profile` / `borrower`)
+
+Soft-required for **borrower** (and **co-borrower** if `has_co_borrower`):
+
+| Field | Soft-required |
+| --- | --- |
+| `first_name`, `last_name` | Yes |
+| `marital_status` (`married` \| `unmarried` \| `separated`) | Yes |
+| `primary_residence_address` | Yes |
+| `owns_primary_residence` | Yes (boolean) |
+| `years_at_primary_residence` | Yes |
+| `mailing_address` | Yes unless `mailing_same_as_primary` |
+| `estimated_credit_score` | Yes |
+| `estimated_annual_income` | Yes |
+| `estimated_liquid_assets` | Yes |
+| `cell_phone`, `email` | Yes |
+| Employment: `self_employed`, `employer_name`, `position_title`, `employer_phone`, `employer_address` | Yes |
+| `middle_name`, `secondary_phone` | Optional |
+| SSN / DOB | **Not collected** in public Apply yet (TODO in code) |
+
+#### Step: Declarations (`profile` / `declarations`)
+
+| Item | Soft-required |
+| --- | --- |
+| `business_purpose_attested` | Yes (also hard on Deal contact) |
+| `ecoa_appraisal_acknowledged` | Yes — `ECOA_APPRAISAL_ATTESTATION` |
+| `credit_authorization_acknowledged` | Yes — `CREDIT_AUTHORIZATION_ATTESTATION` |
+| All declaration booleans (must not be `null`): `outstanding_judgments`, `bankrupt_last_7_years`, `foreclosure_history`, `party_to_lawsuit`, `delinquent_federal_debt`, `felony_conviction`, `civil_union_or_non_borrowing_spouse`, `us_citizen`, `permanent_resident_alien`, `intend_occupy_primary` | Yes |
+| `intend_occupy_primary === true` | Soft **conflict** gap (investor loans require non-owner occupancy) |
+
+#### Step: Property & loan detail (`profile` / `details`)
+
+**Subject property soft-required:** `address`, `city`, `state`, `postal`, `property_type`, `number_of_units`, `occupancy` (`leased` \| `vacant`), `estate_held` (`fee_simple` \| `leasehold`), `construction_method` (`site_built` \| `manufactured`), `cross_collateralization`; if true → `cross_collateral_property_count`.
+
+**Loan request soft-required:** `transaction_type`, `loan_amount`, `loan_term_years`, `purchase_price`, `estimated_property_value`, `requesting_rehab_financing`, `requesting_ground_up`.  
+If rehab or ground-up requested: `budget_amount`, `estimated_arv`.  
+If refinance (`rate_term_refinance` \| `cash_out_refinance`): `refinance_current_debt`, `refinance_original_cost`, `refinance_year_acquired`, `refinance_as_is_value`, `refinance_rehab_completed`, `refinance_rehab_to_complete`.
+
+**Vesting soft-required:** `vesting_in` (`entity` \| `individual`); if entity: `entity_name`, `entity_type` (`llc` \| `corp` \| `trust` \| `llp` \| `individual` \| `other`), `entity_state`, `ein`.
+
+#### Step: Contacts (`profile` / `contacts`)
+
+| Contact block | Soft-required fields |
+| --- | --- |
+| Interior access | `name`, `phone`, `email`, `relationship` |
+| Escrow / title | `name`, `company`, `phone`, `email` |
+| Insurance | `name`, `company`, `phone`, `email` |
+
+#### Step: Strategy (`profile` / `strategy`)
+
+Always soft-required: `plan_for_property` (`flip` \| `rental` \| `bridge`), `anticipated_hold_months`, `investment_strategy`, `exit_strategy` (`sell` \| `refinance` \| `other`), `exit_strategy_detail`, `rehab_or_upgrade`.
+
+If `rehab_or_upgrade`: `estimated_rehab_cost`, `estimated_arv`, `scope_of_work`, `adding_square_footage`, `expands_structure_50_percent`, `work_already_begun`; if adding sqft → `added_square_footage`.
+
+If plan `rental`: `projected_monthly_rent`, `plan_increase_rents`; if increasing → `future_monthly_rent`.
+
+If cash-out refinance: `cash_out_proceeds_use`.
+
+### 4.3 Phase: Your package — soft package
+
+Budget / Contractor substeps appear only when `needsConstructionBudgetPackage` / `needsContractorPackage` are true (rehab financing, ground-up flags, strategy rehab, or loan types `rehab_fix_flip` \| `ground_up` \| `new_construction`).
+
+#### Step: Track record (`package` / `track`)
+
+**When soft-required:** loan type ∈ `private_money`, `bridge`, `rehab_fix_flip`, `ground_up`, `new_construction`, `dscr_non_qm`.  
+**Requirement:** ≥1 complete row: `status`, `project_type`, `titled_owner`, `property_address`, `city`, `state`, `zip`, `purchase_date`, `purchase_price`, `renovation_costs` (disposition fields optional). Label: “At least one complete track-record project (last 24 months)”.
+
+#### Step: SREO (`package` / `sreo`)
+
+**When soft-required:** same loan types as track **or** `cross_collateralization === true`.  
+**Requirement:** ≥1 complete row (or ≥ `cross_collateral_property_count` when cross-collateral): needs `street_number`, `street_name`, `city`, `state`, `zip`, `property_type`, `purchase_price`, `estimated_as_is_value`, `monthly_gross_rent`. Other SREO columns optional for completeness.
+
+#### Step: Budget (`package` / `budget`) — when shown
+
+Soft-required: `construction_level` (1–5), `finish_level` (`basic` \| `mid_range` \| `high_end`), `renovation_description`, and either in-form line items (line + amount > 0) **or** uploaded `construction_budget` / `rehab_budget` **or** `strategy.rehab_budget_attached === true`. Default line-item template: `DEFAULT_CONSTRUCTION_LINE_ITEMS`.
+
+**Level 5 / expansion:** forces ground-up loan request flags / loan type (`applyGroundUpLoanRequestFlags`, `resolveForcedGroundUpLoanType`).
+
+#### Step: Contractor (`package` / `contractor`) — when shown
+
+Soft-required:
+
+| Item | Rule |
+| --- | --- |
+| `role` | `owner_builder` **or** `general_contractor` (mutually exclusive) |
+| Owner-builder | `owner_builder_name`, `owner_builder_street`, `planned_project_levels` (≥1) |
+| GC | `business_entity_name`, `phone`, `email` |
+| `release_authorized` | Yes |
+| License | `license_state` + `license_number` unless `no_contractor_license` |
+| Docs (by role) | See §4.4 contractor docs |
+
+Optional rich fields (sales history, references, etc.) exist on the form but are not soft-required unless listed above.
+
+#### Step: Documents (`package` / `documents`)
+
+Upload constraints: MIME ∈ `ALLOWED_UPLOAD_MIME_TYPES`; max `MAX_UPLOAD_BYTES` (25 MB). After submit, files go to Storage bucket `application-documents`.
+
+**Core soft docs:**
+
+| `doc_type` | Soft-required when |
+| --- | --- |
+| `bank_statements` | Always |
+| `photo_id` | Always |
+| `entity_docs` | `vesting_in === entity` |
+| `purchase_contract` | `transaction_type === purchase` |
+| `payoff_statement` | Refinance types |
+| `lease_agreement` | `occupancy === leased` |
+| `credit_report` | Once `credit_authorization_acknowledged` (usually attached later via Credit check) |
+
+**Contractor soft docs** (`contractorDocRequirements`):
+
+| Condition | Docs |
+| --- | --- |
+| Licensed | `contractor_license` |
+| GC | `commercial_gl_insurance`, `contractor_drivers_license`, `contractor_w9` |
+| `has_employees === true` | `workers_comp_insurance` |
+| Owner-builder | `commercial_gl_insurance` **or** `personal_liability_insurance` |
+
+Upload picker also allows: `insurance`, `rehab_budget`, `construction_budget`, `sreo_schedule`, `track_record_schedule`, `other`, etc. (`docTypeLabels`).
+
+### 4.4 Apply submit — system effects
+
+**Preconditions:** Hard Deal fields valid; ground-up force satisfied if applicable.
+
+**Effects:**
+
+1. `users` + Auth password sync; role `borrower`.
+2. `loan_applications` insert: status `application_submitted`, `package` JSON, `package_complete`, `attribution_source_id` default `direct_apply`, property/loan snapshot columns, optional `prior_application_id`.
+3. `status_events` → `application_submitted`.
+4. Metadata-only `documents` rows (`status: pending`, `/meta/` path) for draft docs without File bytes; real files uploaded post-session via `/api/applications/[id]/documents`.
+5. Session established when possible; password returned once in UI.
+6. Notifications: borrower + vault (`application_submitted`); Slack for that kind when webhook set.
+7. Draft cleared from local store.
+
+**Next:** Borrower portal file; Vault pipeline **Start review**. Soft gaps remain until package continuation.
+
+**Failure paths:** Create/auth errors; partial upload warning → re-upload in portal.
 
 ---
 
-## 5. Credit check workflow
+## 5. Ops gate workflows (by status)
 
-Credit checks run **when diligence needs them** (package / underwriting / condition “credit report”), not as a hard Apply day-one step unless the soft package already expects a report after credit authorization.
+Each step lists actor, preconditions, required inputs, optional inputs, system effects, next / failure.
 
-### 5.1 Paths
+### 5.1 Start initial review
 
-| Path | Who starts | Who finishes | Result |
+| | |
+| --- | --- |
+| **Who** | Vault |
+| **UI** | **Start review** when status = `application_submitted` |
+| **Preconditions** | File exists; vault access |
+| **Required** | None beyond status |
+| **Optional** | Note via transition API |
+| **Effects** | Status → `initial_review`; status event note default “Vault opened initial review.” |
+| **Next** | Generate LOI **or** Deny |
+| **Failure** | Deny (§5.12) |
+
+### 5.2 Generate LOI
+
+| | |
+| --- | --- |
+| **Who** | Vault |
+| **UI** | **Generate LOI** when status = `initial_review` |
+| **Preconditions** | `initial_review` |
+| **Required** | Application snapshot fields for PDF (`buildLoiPdf` / `loiPdfInputFromApplication`) |
+| **Optional** | — |
+| **Effects** | PDF uploaded to `application-documents`; `documents` row `doc_type: loi`, `status: received`; `loi_documents` registry row; status → `loi_issued`; notify `loi_issued` |
+| **Next** | Assign processor; **Move to package** |
+| **Failure** | Storage/upload or insert error |
+
+Also on `initial_review`: **Assign processor** (select processor user → `assign_processor`).
+
+### 5.3 Assign processor
+
+| | |
+| --- | --- |
+| **Who** | Vault |
+| **Action** | `assign_processor` + `processorUserId` |
+| **Required** | User with `role = processor` |
+| **Effects** | Sets `assigned_processor_id`, `processor_org_id` from processor’s org |
+| **Next** | Processor sees file via RLS |
+
+### 5.4 Move to package submission
+
+| | |
+| --- | --- |
+| **Who** | Vault |
+| **UI** | **Move to package** when `loi_issued` |
+| **Effects** | Status → `package_submission` |
+| **Next** | Processor package work / borrower soft package |
+
+### 5.5 Assign lender org
+
+| | |
+| --- | --- |
+| **Who** | Processor (UI on `package_submission`); Vault/processor via API |
+| **Action** | `assign_lender` + `lenderOrgId` |
+| **Effects** | Sets `lender_org_id` |
+| **Next** | Lender org members access file |
+
+### 5.6 Request info
+
+| | |
+| --- | --- |
+| **Who** | Processor (UI on `package_submission`); Vault/lender can use same API |
+| **Required** | `note` (UI default: “Please provide the outstanding package items.”) |
+| **Effects** | Saves current status to `info_requested_from`; status → `info_requested`; notify borrower (`info_requested`, email); inserts `messages` row visibility `borrower_visible`; Slack when configured |
+| **Next** | Borrower updates package/docs |
+| **Resolve** | §5.7 |
+
+### 5.7 Resolve info
+
+| | |
+| --- | --- |
+| **Who** | Processor (UI **Mark info resolved** when `info_requested`) |
+| **Effects** | Status → `info_requested_from` or default `package_submission`; notify `info_resolved` |
+| **Next** | Resume prior stage |
+
+### 5.8 Submit package to lender (enter underwriting)
+
+| | |
+| --- | --- |
+| **Who** | Processor |
+| **UI** | **Submit to lender** when `package_submission` |
+| **Required** | None enforced for completeness (soft package may still be incomplete) |
+| **Effects** | Status → `underwriting`; note “Package submitted to lender for underwriting.” |
+| **Next** | Lender conditions / CTC / deny |
+
+### 5.9 Issue conditions
+
+| | |
+| --- | --- |
+| **Who** | Lender (UI **Issue sample conditions**); vault/processor via API |
+| **Required** | `descriptions[]` non-empty after trim |
+| **Sample strings** | “Updated title commitment with Vesting Schedule A”; “Evidence of hazard insurance naming lender as mortgagee”; “Current credit report on file”; “Final construction draw schedule signed by borrower” |
+| **Effects** | Inserts `conditions` with `status: open`; if status not already `underwriting` or `clear_to_close`, forces `underwriting`; notify `conditions_issued` |
+| **Next** | Satisfy / waive; then CTC |
+
+### 5.10 Satisfy / waive conditions
+
+| | |
+| --- | --- |
+| **Who** | Vault, Processor, Lender |
+| **Actions** | Mark each condition `satisfied` \| `waived` \| `open` |
+| **Effects** | Updates `conditions.status`; sets `satisfied_at` when satisfied/waived; clears when reopened |
+| **Note** | Does **not** auto-transition to `clear_to_close` |
+
+Borrowers can **view** conditions; cannot change status.
+
+### 5.11 Clear to close
+
+| | |
+| --- | --- |
+| **Who** | Lender |
+| **UI** | **Clear to close** when `underwriting` |
+| **Preconditions** | UI does not enforce all conditions closed — operational judgment |
+| **Effects** | Status → `clear_to_close`; notify `clear_to_close` |
+| **Next** | Assign escrow; Move to closing prep |
+| **Failure** | **Deny** from underwriting |
+
+### 5.12 Deny
+
+| | |
+| --- | --- |
+| **Who** | Vault (from `application_submitted` / `initial_review`); Lender (from `underwriting`) |
+| **Effects** | Status → `denied`; `denied_at`; notify `denied` (borrower + vault) |
+| **Next** | Terminal (contact Vault) |
+
+### 5.13 Assign escrow
+
+| | |
+| --- | --- |
+| **Who** | Lender (UI on `clear_to_close`); also vault/processor/lender via API |
+| **Action** | `assign_escrow` + `escrowOrgId` |
+| **Effects** | Sets `escrow_org_id` |
+
+### 5.14 Closing prep → signing & funding → funded
+
+| Step | Who (primary UI) | From → To | Notify |
 | --- | --- | --- | --- |
-| **Path 1 — Provider run** | Vault / processor / lender **Request (provider run)** | Same roles **Run & attach report** | Provider pulls; score summary stored; PDF attached as `documents.doc_type = credit_report`; fee due |
-| **Path 2 — Borrower initiated** | Ops **Request (borrower path)** | Borrower (or ops) **Authorize & start** | We retrieve score + docs from provider; attach report; fee due |
+| **Move to closing prep** | Lender | `clear_to_close` → `closing_prep` | — |
+| **Signing & funding** | Escrow | `closing_prep` → `signing_funding` | — |
+| **Mark funded** | Escrow | `signing_funding` → `funded` | `funded` (borrower + vault); sets `funded_at` |
 
-Statuses: `requested` | `awaiting_authorization` | `in_progress` | `completed` | `failed` | `cancelled`.
+Vault demo override can jump statuses directly.
 
-### 5.2 Fee model
+---
+
+## 6. Documents (ops + borrower)
+
+| Action | Who | Required | Effects |
+| --- | --- | --- | --- |
+| Upload | Borrower (Apply or portal); ops via APIs | File + `doc_type`; allowed MIME; ≤25 MB | Storage + `documents` row (`pending` / `received`) |
+| Mark status | Vault / Processor / Lender / Escrow (`canMarkDocs`: not borrower) | `received` \| `approved` \| `rejected` | Updates `documents.status` |
+| Download | Anyone with file access | Non-`/meta/` path | Signed URL |
+
+Metadata-only Apply stubs must be re-uploaded for real bytes.
+
+---
+
+## 7. Credit check workflow
+
+Runs when diligence needs them (package / UW / condition “Current credit report”), **not** a hard Apply day-one step. Soft package lists `credit_report` once `credit_authorization_acknowledged`.
+
+### 7.1 Paths
+
+| Path | Who starts | Required | Initial status | Who finishes | Result |
+| --- | --- | --- | --- | --- | --- |
+| **provider_run** | Vault / Processor / Lender **Request (provider run)** | `path`; optional `notes` | `requested` | Same roles **Run & attach report** (`complete_provider_run`) | Provider pull; `score_summary`; PDF `doc_type: credit_report`; fee due |
+| **borrower_initiated** | Ops **Request (borrower path)** | `path`; optional `notes` | `awaiting_authorization` | Borrower (file owner) or ops **Authorize & start** | Retrieve score + docs; attach report; fee due |
+
+Statuses: `requested` \| `awaiting_authorization` \| `in_progress` \| `completed` \| `failed` \| `cancelled`.
+
+### 7.2 Fee model
 
 ```
 total_fee_cents = provider_fee_cents + vault_fee_cents
 ```
 
-- **Provider fee** — vendor charge (env default sandbox `$24.99`).
-- **Vault fee** — Vault markup (env default `$5.00`).
-- **Fee status** — `due` | `paid` | `waived` (ops updates on the file).
+- Defaults: provider `$24.99` (`CREDIT_CHECK_PROVIDER_FEE_CENTS=2499`), Vault `$5.00` (`CREDIT_CHECK_VAULT_FEE_CENTS=500`).
+- Fee status: `due` \| `paid` \| `waived` (ops `set_fee_status` → notify vault `credit_check_fee`).
+- Provider: `CREDIT_CHECK_PROVIDER=mock|http` (+ HTTP base URL / API key when http).
 
-No invented FICO cutoffs are published on marketing pages; score summary on the file is diligence data only.
+### 7.3 Role cheat sheet
 
-### 5.3 Role cheat sheet
-
-| Role | Actions |
+| Role | Can |
 | --- | --- |
-| Vault / Processor / Lender | Request either path; run provider pull; cancel open checks; mark fee paid/waived |
-| Borrower | Authorize & start on borrower-path checks; see status/fee/score summary; download attached report from Documents |
-| Escrow | Read-only via document access if assigned; credit panel hidden |
+| Vault / Processor / Lender | Request either path; complete provider run; cancel non-completed; set fee status |
+| Borrower | Authorize & start on borrower-path checks for own file; see status/fee/score; download report |
+| Escrow | Credit panel **hidden**; may still see attached docs via Documents |
 
-### 5.4 Package / conditions linkage
+### 7.4 Cancel / failure
 
-- Soft package lists **Credit report** as soft-required once `credit_authorization_acknowledged` is true; attaching `credit_report` clears that gap.
-- Lenders may also issue a condition such as “Current credit report” and satisfy/waive it independently.
+- **Cancel:** ops only; not if `completed`.
+- Provider/retrieve errors → 500; check may sit `in_progress` until completed.
+- No published FICO cutoffs on marketing pages.
 
-### 5.5 Provider interface & env
+### 7.5 Notifications
 
-```
-CREDIT_CHECK_PROVIDER=mock|http          # default mock
-CREDIT_CHECK_PROVIDER_FEE_CENTS=2499
-CREDIT_CHECK_VAULT_FEE_CENTS=500
-CREDIT_CHECK_HTTP_BASE_URL=              # required when provider=http
-CREDIT_CHECK_HTTP_API_KEY=               # required when provider=http
-```
-
-- `CreditCheckProvider` with `mock` (sandbox) and generic `http` stub (`POST {base}/v1/credit-checks`).
-- Plug SoftPull / Experian Connect / Array later by pointing HTTP env at an adapter — no redesign required.
-- Table: `credit_checks` (migration `20261130240000_credit_checks`); RLS aligned with application access.
-
-### 5.6 Notifications
-
-- `credit_check_requested` — borrower + vault
-- `credit_check_completed` — borrower + vault
-- `credit_check_fee` — vault when fee status changes
+- `credit_check_requested` — borrower + vault  
+- `credit_check_completed` — borrower + vault  
+- `credit_check_fee` — vault staff  
 
 ---
 
-## 6. Quick role maps
+## 8. Draws
 
-### Borrower
-Apply → portal → complete soft package → respond to info requests → authorize credit (if asked) → request draws → watch notifications through funding.
+**Applies to loan types:** `rehab_fix_flip`, `ground_up`, `new_construction` only (`seed_draws` returns 400 otherwise).
 
-### Vault
-Pipeline → start review → generate LOI → assign processor/lender/escrow → request credit when needed → oversee conditions/draws → closing/funding marks → orgs/reporting.
+| Step | Who | Preconditions | Required | Effects | Next / failure |
+| --- | --- | --- | --- | --- | --- |
+| **Create draw schedule** | Vault / Processor / Lender | No existing draws | Optional custom `lines`; else defaults 25/35/25/15 of `loan_amount` | Inserts `draw_schedules` (`scheduled`); notify `draws_seeded` | Borrower can request |
+| **Request draw** | Borrower (also vault/processor API) | Draw `scheduled` or `rejected` | Draw id | Status `requested`; `requested_at`; notify `draw_requested` (+ vault) | Ops decide |
+| **Approve** | Vault / Processor / Lender | `requested` | — | `approved`; `decided_at`/`decided_by`; notify `draw_approved` | Fund or leave |
+| **Fund** | Vault / Processor / Lender | `requested` (UI) | — | `funded`; notify `draw_funded` | Done |
+| **Reject** | Vault / Processor / Lender | `requested` | Optional note (UI default “Needs more documentation.”) | `rejected`; notify `draw_rejected` | Borrower may request again |
 
-### Processor
-Workqueue → package completeness → info requests → docs → credit request → submit to underwriting → draw ops.
-
-### Lender
-Underwriting queue → conditions → credit request → clear to close → draw decisions.
-
-### Escrow
-Closing queue → document intake through signing & funding.
-
-### Broker
-`/brokers` referral → Vault follows up; introduce borrower to Apply / screener.
+Default labels: “Draw 1 — Mobilization / start”, “Draw 2 — Mid-progress”, “Draw 3 — Substantial completion”, “Draw 4 — Final / retainage”. Amounts are working estimates — not a funding commitment.
 
 ---
 
-## 7. Maintenance checklist (contributors)
+## 9. Role-by-role checklists
+
+### 9.1 Borrower
+
+1. (Optional) Screener / calculators → Apply prefill.  
+2. Apply Deal hard steps + soft package as able → submit → portal password.  
+3. Portal: continue soft package; upload docs; watch notifications / six gates.  
+4. Respond to info requests; resume after resolve.  
+5. Authorize credit when `awaiting_authorization`.  
+6. Request draws when schedule exists.  
+7. Optional: **Start new application** (`/apply?prior=`).
+
+### 9.2 Vault
+
+1. Pipeline → **Start review** or **Deny**.  
+2. **Generate LOI**; **Assign processor**.  
+3. **Move to package**.  
+4. Oversight: info loops, credit request/run/fee, conditions satisfy/waive, draws seed/decide.  
+5. Assign lender/escrow as needed; closing/funding marks or demo override.  
+6. Orgs, attribution, broker referral intake, notifications inbox.
+
+### 9.3 Processor
+
+1. Workqueue for assigned / unassigned package-stage files (RLS).  
+2. Drive soft package + document intake/marking.  
+3. **Request info** / **Mark info resolved**.  
+4. **Assign lender org**; **Submit to lender**.  
+5. Credit request/run; conditions satisfy/waive; create/decide draws.
+
+### 9.4 Lender
+
+1. Underwriting queue (assigned org or status-based RLS).  
+2. **Issue sample conditions**; satisfy/waive.  
+3. Credit request/run; **Clear to close** or **Deny**.  
+4. **Assign escrow**; **Move to closing prep**.  
+5. Draw approve/fund/reject.
+
+### 9.5 Escrow
+
+1. Closing queue for assigned org / CTC+ statuses.  
+2. Document intake/marking.  
+3. **Signing & funding** → **Mark funded**.  
+4. No credit panel.
+
+### 9.6 Broker
+
+1. `/brokers` form → `POST /api/brokers/refer`.  
+2. Vault notified; introduce borrower to screener/Apply.  
+3. No portal role.
+
+---
+
+## 10. Broker referral
+
+| Field | Required? |
+| --- | --- |
+| `firmName` | **Yes** |
+| `contactName` | **Yes** |
+| `email` | **Yes** |
+| `phone`, `markets`, `borrowerName`, `propertyAddress`, `estimatedLoanAmount`, `notes` | Optional |
+
+**Effects:** `broker_referrals` row `status: pending_review`; `notifyBrokerReferral` (vault + Slack); `audit_events` `broker_referral.submit`.  
+**Next:** Vault follow-up; borrower still Applies separately.
+
+---
+
+## 11. Fit criteria, screener, calculators
+
+### 11.1 Published fit constants (`fit-criteria.ts`)
+
+| Id | Label | Value |
+| --- | --- | --- |
+| use | Property use | Investment real estate and second homes — not primary-residence consumer mortgages |
+| types | Property types | 1–4 unit residential investment; Small multifamily (as program allows); Select commercial / mixed-use (case by case) |
+| size | Loan size | Typically $100,000–$50,000,000 (deal-dependent) (`FIT_LOAN_SIZE_MIN/MAX`) |
+| entity | Borrower | Entity borrowers preferred; individual vesting evaluated when the file supports it |
+| experience | Experience | First project through high-volume operators — experience shapes structure, not a hard gate |
+| states | Markets | Priority markets under Locations — licensing via diligence |
+
+Caption: “These are fit criteria, not an offer of credit…”
+
+### 11.2 Deal screener (`/screener`)
+
+| Field | Required to check fit |
+| --- | --- |
+| Property address | Optional for check; used for Apply prefill |
+| Loan type | **Yes** (form `required`) |
+| Requested loan amount | **Yes** |
+| Funding timeline | **Yes** — Within 30 days / 30–60 / 60–90 / 3–6 months / Flexible |
+
+**Algorithm:** amount + loan type → `likely` (in $[100k, 50M]), `edge` (< half min or > 1.25× max, or between half-min and min / max and 1.25× max), `unclear` (missing). **Not a credit decision.**  
+**Next:** Apply with query prefill (`address`, `loanType`, `amount`, `timeline`, `source=screener`).
+
+### 11.3 Calculators
+
+| Tool | Route | Behavior |
+| --- | --- | --- |
+| Fix & flip | `/resources/tools/fix-flip` | Client-side ARV / basis / profit framing; can prefill Apply |
+| Bridge cash-to-close | `/resources/tools/bridge-cash-to-close` | Cash-to-close estimate |
+| DSCR | `/resources/tools/dscr` | DSCR calculator (no published minimum DSCR as policy) |
+| Draw schedule | `/resources/tools/draw-schedule` | Milestone % helper |
+
+All carry diligence disclaimer (`calculator-disclaimer.ts`). Do **not** invent hard credit-score cutoffs on marketing pages.
+
+---
+
+## 12. Notifications matrix
+
+| Kind | Trigger | Recipients | Email | Slack |
+| --- | --- | --- | --- | --- |
+| `application_submitted` | Apply create | Borrower + vault | Yes if address | Yes |
+| `info_requested` | Request info | Borrower (+ message) | Yes | Yes |
+| `info_resolved` | Resolve info | Borrower | Yes | — |
+| `loi_issued` | Generate LOI | Borrower | Yes | — |
+| `conditions_issued` | Issue conditions | Borrower | Yes | — |
+| `clear_to_close` | CTC transition | Borrower | Yes | — |
+| `funded` | Funded transition | Borrower + vault | Yes | — |
+| `denied` | Deny | Borrower + vault | Yes | — |
+| `draws_seeded` / `draw_requested` / `draw_approved` / `draw_funded` / `draw_rejected` | Draw actions | Borrower (+ vault on request) | Yes | — |
+| `credit_check_requested` / `credit_check_completed` | Credit flow | Borrower + vault | Yes | — |
+| `credit_check_fee` | Fee status change | Vault | Yes | — |
+| `broker_referral` | Broker form | Vault | Yes | Yes |
+
+Inbox: `/portal/{role}/notifications`. Optional Resend + Slack via env.
+
+---
+
+## 13. Apps / algorithms summary
+
+| Capability | Where | Notes |
+| --- | --- | --- |
+| Package completeness | `getPackageCompleteness` | Soft gaps; `package_complete` boolean |
+| Ground-up forcing | `resolveForcedGroundUpLoanType` | Level 5, 50%+ expansion, requesting ground-up |
+| Fit / screener | `DealScreener` + `fit-criteria.ts` | Size/product shape only |
+| Calculators | `src/components/marketing/tools/*` | Client-side; no UW commitment |
+| Draw defaults | actions `DEFAULT_DRAWS` | 25/35/25/15 of loan amount |
+| LOI PDF | `buildLoiPdf` | `documents` + `loi_documents` |
+| Credit provider | `src/lib/credit-check/*` | mock \| http; attach `credit_report` |
+| Notifications | `src/lib/notify.ts` | Service-role insert; optional email/Slack |
+
+---
+
+## 14. Apply prefill keys
+
+From screener/calculators: `address`, `loanType`, `amount`, `timeline`, `purchasePrice`, `rehabBudget`, `arv`, `source` → `/apply?...` (`apply-prefill.ts`). Timeline maps to `strategy.anticipated_hold_months` when known.
+
+---
+
+## 15. Maintenance checklist (contributors)
 
 When you change product workflows:
 
-1. Update **this file** (`docs/workflows-guide.md`).
-2. Update the **Cursor Canvas** workflows overview if the client-facing story changes.
-3. Keep portal actions, notifications, and soft-package rules consistent with the narrative above.
+1. Update **this file** (`docs/workflows-guide.md`) — keep field/doc/action names identical to product code.  
+2. Sync soft-package rules with `src/lib/apply/package.ts` and portal actions with `actions/route.ts` + `credit-checks/route.ts`.  
+3. Update the **Cursor Canvas** `vfs-workflows-guide` overview if the client-facing story changes (high level only; this markdown remains detailed SoT).  
 4. Do not add hard credit-score cutoffs to marketing copy.
