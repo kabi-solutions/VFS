@@ -48,7 +48,7 @@ import {
   type SubjectPropertyInfo,
   type VestingInfo,
 } from "@/lib/apply/package";
-import { createApplication } from "@/lib/data/applications";
+import { createApplication, uploadApplicationDocument } from "@/lib/data/applications";
 import type { LoanType } from "@/lib/types/database";
 import {
   isLoanType,
@@ -62,6 +62,8 @@ type PendingDoc = {
   doc_type: string;
   file_size_bytes: number;
   mime_type: string | null;
+  /** In-memory File for real Storage upload after Apply creates the loan. */
+  file?: File;
   error?: string;
 };
 type PhaseId = "deal" | "profile" | "package";
@@ -220,6 +222,7 @@ export function ApplyWizard({
     portalPassword?: string;
     missingLabels: string[];
     packageComplete: boolean;
+    uploadWarning?: string;
   } | null>(null);
 
 
@@ -488,6 +491,10 @@ export function ApplyWizard({
         parseMoney(finalPkg.strategy.estimated_arv);
 
       setSubmitError(null);
+      // Prefer real Storage uploads after the loan + session exist. Only send
+      // metadata stubs for draft-resumed docs that no longer have File bytes.
+      const docsWithFiles = validDocs.filter((d) => d.file instanceof File);
+      const metadataOnlyDocs = validDocs.filter((d) => !(d.file instanceof File));
       const created = await createApplication({
         property_address: finalPkg.subject_property.address,
         property_city: finalPkg.subject_property.city || "—",
@@ -508,7 +515,7 @@ export function ApplyWizard({
         notes: finalPkg.notes || undefined,
         attribution_source_id: "direct_apply",
         prior_application_id: priorApplicationId || null,
-        documents: validDocs.map(({ file_name, doc_type, file_size_bytes, mime_type }) => ({
+        documents: metadataOnlyDocs.map(({ file_name, doc_type, file_size_bytes, mime_type }) => ({
           file_name,
           doc_type,
           file_size_bytes,
@@ -520,6 +527,17 @@ export function ApplyWizard({
         establishSession: true,
       });
       const { application, user, portalPassword: issuedPassword } = created;
+
+      const uploadFailures: string[] = [];
+      for (const doc of docsWithFiles) {
+        try {
+          await uploadApplicationDocument(application.id, doc.file!, doc.doc_type);
+        } catch (uploadErr) {
+          uploadFailures.push(
+            `${doc.file_name}: ${uploadErr instanceof Error ? uploadErr.message : "upload failed"}`,
+          );
+        }
+      }
 
       const completeness = getPackageCompleteness(
         finalPkg,
@@ -535,6 +553,9 @@ export function ApplyWizard({
         portalPassword: issuedPassword || portalPassword.trim() || undefined,
         missingLabels: completeness.missing.map((m) => m.label),
         packageComplete: application.package_complete,
+        uploadWarning: uploadFailures.length
+          ? `${uploadFailures.length} file${uploadFailures.length === 1 ? "" : "s"} failed to upload — re-upload in the portal: ${uploadFailures.join("; ")}`
+          : undefined,
       });
     } catch (err) {
       setSubmitError(err instanceof Error ? err.message : "Submission failed");
@@ -627,6 +648,11 @@ export function ApplyWizard({
           <span className="font-medium text-charcoal">{result.email}</span>. Finish your package in
           the borrower workspace — we will show what is still missing.
         </p>
+        {result.uploadWarning ? (
+          <p className="mt-4 rounded-2xl bg-amber-50 px-4 py-3 text-[0.875rem] leading-relaxed text-amber-950 ring-1 ring-amber-200/80">
+            {result.uploadWarning}
+          </p>
+        ) : null}
         <dl className="mt-8 space-y-3 border-t border-line pt-6 text-[0.9375rem]">
           <div className="flex flex-wrap justify-between gap-2">
             <dt className="text-steel">Reference</dt>

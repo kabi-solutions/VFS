@@ -30,4 +30,8 @@
 
 - Without service role, Apply falls back to mock so local demos still work
 - Demo role switcher remains when Supabase env is unset, or when explicitly enabled
-- Lender/processor/escrow org seed beyond Vault org is left for ops to insert
+- Staff orgs/users are seeded in migration `hardening_rls_audit_drafts` (Vault / Apex / Summit / Pacific)
+- Apply drafts: authenticated dual-write only (anonymous email draft API removed)
+- Document uploads accept PDF / images / Word / Excel (bucket MIME allowlist)
+- LOI action uploads a placeholder PDF to Storage + `loi_documents` row
+- Document download uses short-lived signed URLs via `/api/applications/[id]/documents/[docId]/url`

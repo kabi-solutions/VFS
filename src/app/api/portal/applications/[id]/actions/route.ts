@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { buildPlaceholderLoiPdf } from "@/lib/apply/allowed-uploads";
 import { mapApplication, mapCondition, mapDocument } from "@/lib/data/mappers";
 import { getServerAppSession } from "@/lib/data/session-server";
 import { createClient } from "@/lib/supabase/server";
@@ -6,6 +7,8 @@ import { isSupabaseConfigured } from "@/lib/supabase/env";
 import type { ApplicationStatus, DocumentStatus } from "@/lib/types/database";
 
 export const runtime = "nodejs";
+
+const DOC_BUCKET = "application-documents";
 
 type Params = { params: Promise<{ id: string }> };
 
@@ -161,22 +164,48 @@ export async function POST(request: Request, { params }: Params) {
         return NextResponse.json({ document: mapDocument(doc as Record<string, unknown>) });
       }
       case "generate_loi": {
+        const fileName = `LOI-${app.reference_code}.pdf`;
+        const storage_path = `${id}/${crypto.randomUUID()}-${fileName}`;
+        const pdfBytes = buildPlaceholderLoiPdf(app.reference_code);
+        const { error: uploadError } = await db.storage.from(DOC_BUCKET).upload(storage_path, pdfBytes, {
+          contentType: "application/pdf",
+          upsert: false,
+        });
+        if (uploadError) throw new Error(uploadError.message || "LOI upload failed");
+
         const updated = await pushStatus("loi_issued", "LOI generated and attached to file.");
         const { data: doc, error } = await db
           .from("documents")
           .insert({
             application_id: id,
             doc_type: "loi",
-            file_name: `LOI-${app.reference_code}.pdf`,
-            storage_path: `${id}/LOI-${app.reference_code}.pdf`,
+            file_name: fileName,
+            storage_path,
             mime_type: "application/pdf",
-            file_size_bytes: 175000,
+            file_size_bytes: pdfBytes.byteLength,
             status: "received",
             uploaded_by: session.user.id,
           })
           .select("*")
           .single();
         if (error || !doc) throw new Error(error?.message || "LOI document failed");
+
+        const payload = {
+          reference_code: app.reference_code,
+          property_address: app.property_address,
+          loan_amount: app.loan_amount,
+          loan_type: app.loan_type,
+          generated_at: now,
+          note: "Placeholder LOI PDF — replace with counsel-approved template before production legal use.",
+        };
+        const { error: loiError } = await db.from("loi_documents").insert({
+          application_id: id,
+          generated_by: session.user.id,
+          storage_path,
+          payload,
+        });
+        if (loiError) throw new Error(loiError.message || "LOI registry insert failed");
+
         return NextResponse.json({
           application: updated,
           document: mapDocument(doc as Record<string, unknown>),

@@ -22,8 +22,10 @@ import {
   submitPackageToLender,
   transitionStatus,
 } from "@/lib/data/actions";
+import { ALLOWED_UPLOAD_ACCEPT } from "@/lib/apply/allowed-uploads";
 import {
   getApplicationDetail,
+  getDocumentDownloadUrl,
   listOrgsByType,
   listOrganizationsLocalFallback,
   listProcessorUsers,
@@ -283,6 +285,7 @@ export function ApplicationWorkspace({ role }: { role: WorkspaceRole }) {
                 </span>
                 <input
                   type="file"
+                  accept={ALLOWED_UPLOAD_ACCEPT}
                   className="sr-only"
                   onChange={(e) => {
                     const file = e.target.files?.[0];
@@ -342,6 +345,24 @@ export function ApplicationWorkspace({ role }: { role: WorkspaceRole }) {
                     {docTypeLabels[doc.doc_type] ?? doc.doc_type} · {formatBytes(doc.file_size_bytes)}{" "}
                     · {doc.status}
                   </p>
+                  {!doc.storage_path.includes("/meta/") ? (
+                    <button
+                      type="button"
+                      className="mt-2 text-[0.8125rem] font-medium text-green hover:text-green-hover"
+                      onClick={() =>
+                        run(async () => {
+                          const { url } = await getDocumentDownloadUrl(app.id, doc.id);
+                          window.open(url, "_blank", "noopener,noreferrer");
+                        }, "Download link opened.")
+                      }
+                    >
+                      Download
+                    </button>
+                  ) : (
+                    <p className="mt-2 text-[0.8125rem] text-steel">
+                      Metadata only — re-upload to store file bytes.
+                    </p>
+                  )}
                 </div>
                 {canMarkDocs ? (
                   <div className="flex flex-wrap gap-2">

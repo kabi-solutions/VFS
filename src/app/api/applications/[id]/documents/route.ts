@@ -1,4 +1,8 @@
 import { NextResponse } from "next/server";
+import {
+  isAllowedUploadMime,
+  MAX_UPLOAD_BYTES,
+} from "@/lib/apply/allowed-uploads";
 import { mapDocument } from "@/lib/data/mappers";
 import { getServerAppSession } from "@/lib/data/session-server";
 import { createClient } from "@/lib/supabase/server";
@@ -6,7 +10,6 @@ import { isSupabaseConfigured } from "@/lib/supabase/env";
 
 export const runtime = "nodejs";
 const BUCKET = "application-documents";
-const MAX_BYTES = 25 * 1024 * 1024;
 type Params = { params: Promise<{ id: string }> };
 
 export async function POST(request: Request, { params }: Params) {
@@ -21,7 +24,19 @@ export async function POST(request: Request, { params }: Params) {
   const file = form.get("file");
   const docType = String(form.get("doc_type") || "other");
   if (!(file instanceof File)) return NextResponse.json({ error: "file is required" }, { status: 400 });
-  if (file.size > MAX_BYTES) return NextResponse.json({ error: "File exceeds 25MB limit" }, { status: 400 });
+  if (file.size > MAX_UPLOAD_BYTES) {
+    return NextResponse.json({ error: "File exceeds 25MB limit" }, { status: 400 });
+  }
+  const mime = file.type || "application/octet-stream";
+  if (!isAllowedUploadMime(mime)) {
+    return NextResponse.json(
+      {
+        error:
+          "Unsupported file type. Use PDF, JPEG, PNG, WEBP, HEIC, Word, or Excel.",
+      },
+      { status: 400 },
+    );
+  }
 
   // User-scoped client — RLS enforces loan access (no service-role bypass).
   const supabase = await createClient();

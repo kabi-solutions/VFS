@@ -28,6 +28,11 @@ import {
   type SubjectPropertyInfo,
   type VestingInfo,
 } from "@/lib/apply/package";
+import {
+  ALLOWED_UPLOAD_ACCEPT,
+  isAllowedUploadMime,
+  MAX_UPLOAD_BYTES,
+} from "@/lib/apply/allowed-uploads";
 import { starterStates } from "@/lib/marketing/states";
 import { docTypeLabels, loanTypeLabels } from "@/lib/labels/status-labels";
 import type { LoanType } from "@/lib/types/database";
@@ -53,6 +58,8 @@ type PendingDoc = {
   doc_type: string;
   file_size_bytes: number;
   mime_type: string | null;
+  /** In-memory only — never serialized into draft storage. */
+  file?: File;
   error?: string;
 };
 
@@ -80,7 +87,7 @@ function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-const MAX_FILE_BYTES = 25 * 1024 * 1024;
+const MAX_FILE_BYTES = MAX_UPLOAD_BYTES;
 const loanTypes = Object.keys(loanTypeLabels) as LoanType[];
 
 const docCategories = [
@@ -1021,13 +1028,20 @@ export function PackageDocumentsPanel({
     const files = Array.from(fileList);
     const next: PendingDoc[] = files.map((file) => {
       const tooLarge = file.size > MAX_FILE_BYTES;
+      const mimeOk = isAllowedUploadMime(file.type);
+      let error: string | undefined;
+      if (tooLarge) error = `Exceeds ${formatBytes(MAX_FILE_BYTES)} limit`;
+      else if (!mimeOk) {
+        error = "Unsupported type — use PDF, image, Word, or Excel";
+      }
       return {
         localId: `${file.name}-${file.size}-${file.lastModified}-${Math.random()}`,
         file_name: file.name,
         doc_type: defaultDocType,
         file_size_bytes: file.size,
         mime_type: file.type || null,
-        error: tooLarge ? `Exceeds ${formatBytes(MAX_FILE_BYTES)} limit` : undefined,
+        file,
+        error,
       };
     });
     setPendingDocs((prev) => [...prev, ...next]);
@@ -1087,7 +1101,7 @@ export function PackageDocumentsPanel({
       >
         <p className="text-[1.0625rem] font-medium text-ink">Drag and drop files here</p>
         <p className="mt-2 text-[0.875rem] text-steel">
-          Max {formatBytes(MAX_FILE_BYTES)} per file.
+          PDF, images, Word, or Excel · max {formatBytes(MAX_FILE_BYTES)} per file.
         </p>
         <label className="mt-6 inline-flex cursor-pointer">
           <span className="rounded-[var(--radius-control)] bg-white px-5 py-2.5 text-[0.9375rem] font-medium text-charcoal shadow-[inset_0_0_0_1px_var(--line-strong)]">
@@ -1096,6 +1110,7 @@ export function PackageDocumentsPanel({
           <input
             type="file"
             multiple
+            accept={ALLOWED_UPLOAD_ACCEPT}
             className="sr-only"
             onChange={(e) => {
               if (e.target.files?.length) addFiles(e.target.files);

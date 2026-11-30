@@ -164,6 +164,8 @@ export async function createApplicationServer(
   if (eventError || !eventRow) throw new Error(eventError?.message || "Failed to create status event");
 
   const statusEvent = mapStatusEvent(eventRow as Record<string, unknown>);
+  // Metadata-only stubs for draft-resumed docs without File bytes.
+  // Real uploads go through /api/applications/[id]/documents after session is opened.
   const createdDocs: Document[] = [];
   for (const doc of input.documents ?? []) {
     const storage_path = `${application.id}/meta/${doc.file_name}`;

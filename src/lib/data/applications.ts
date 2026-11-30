@@ -178,6 +178,21 @@ export async function uploadApplicationDocument(
   return body.document as Document;
 }
 
+export async function getDocumentDownloadUrl(
+  applicationId: string,
+  documentId: string,
+): Promise<{ url: string; fileName: string }> {
+  if (!usesSupabaseData()) {
+    throw new Error("Document download requires live Storage.");
+  }
+  const res = await fetch(`/api/applications/${applicationId}/documents/${documentId}/url`, {
+    cache: "no-store",
+  });
+  const body = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(body.error || "Download unavailable");
+  return { url: body.url as string, fileName: String(body.fileName || "document") };
+}
+
 export async function getUserById(id: string): Promise<User | undefined> {
   if (!usesSupabaseData()) return getMockUserById(id);
   const res = await fetch(`/api/portal/users/${id}`, { cache: "no-store" });

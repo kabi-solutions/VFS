@@ -126,10 +126,12 @@ function syncDraftToSupabase(draft: ApplyDraft) {
   if (typeof window === "undefined") return;
   if (process.env.NEXT_PUBLIC_DATA_SOURCE === "mock") return;
   if (!process.env.NEXT_PUBLIC_SUPABASE_URL) return;
+  // Auth-only dual-write (anonymous email PUT removed — PII hole). Fail quiet if logged out.
   const email = draft.package.borrower.email?.trim().toLowerCase() || undefined;
   void fetch("/api/apply/drafts", {
     method: "PUT",
     headers: { "Content-Type": "application/json" },
+    credentials: "same-origin",
     body: JSON.stringify({
       id: draft.id,
       owner_email: email,
