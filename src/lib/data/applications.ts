@@ -24,6 +24,7 @@ import { usesSupabaseData } from "@/lib/data/source";
 import type {
   Condition,
   Document,
+  DrawSchedule,
   LoanApplication,
   Organization,
   StatusEvent,
@@ -108,15 +109,18 @@ export async function getApplicationDetail(id: string): Promise<{
   events: StatusEvent[];
   documents: Document[];
   conditions: Condition[];
+  draws: DrawSchedule[];
   borrower: User | null;
 }> {
   if (!usesSupabaseData()) {
     const application = getMockApplicationById(id) ?? null;
+    const { getMockDraws } = await import("@/lib/mock/applications");
     return {
       application,
       events: application ? getMockStatusEvents(id) : [],
       documents: application ? getMockDocuments(id) : [],
       conditions: application ? getMockConditions(id) : [],
+      draws: application ? getMockDraws(id) : [],
       borrower: application ? getMockUserById(application.borrower_id) ?? null : null,
     };
   }
@@ -124,17 +128,20 @@ export async function getApplicationDetail(id: string): Promise<{
   if (!res.ok) {
     if (res.status === 401 || res.status === 404) {
       const application = res.status === 404 ? null : getMockApplicationById(id) ?? null;
+      const { getMockDraws } = await import("@/lib/mock/applications");
       return {
         application,
         events: application ? getMockStatusEvents(id) : [],
         documents: application ? getMockDocuments(id) : [],
         conditions: application ? getMockConditions(id) : [],
+        draws: application ? getMockDraws(id) : [],
         borrower: application ? getMockUserById(application.borrower_id) ?? null : null,
       };
     }
     throw new Error("Failed to load application");
   }
-  return res.json();
+  const json = await res.json();
+  return { draws: [], ...json };
 }
 
 export async function updateApplicationPackage(

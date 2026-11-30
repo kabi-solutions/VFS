@@ -18,9 +18,12 @@ import {
   markSigningFunding,
   requestInfo,
   resolveInfoRequest,
+  seedDraws,
   startInitialReview,
   submitPackageToLender,
   transitionStatus,
+  updateCondition,
+  updateDraw,
 } from "@/lib/data/actions";
 import { ALLOWED_UPLOAD_ACCEPT } from "@/lib/apply/allowed-uploads";
 import {
@@ -43,6 +46,7 @@ import type {
   Condition,
   Document,
   DocumentStatus,
+  DrawSchedule,
   LoanApplication,
   Organization,
   StatusEvent,
@@ -103,6 +107,7 @@ export function ApplicationWorkspace({ role }: { role: WorkspaceRole }) {
   const [events, setEvents] = useState<StatusEvent[]>([]);
   const [docs, setDocs] = useState<Document[]>([]);
   const [conds, setConds] = useState<Condition[]>([]);
+  const [draws, setDraws] = useState<DrawSchedule[]>([]);
   const [borrower, setBorrower] = useState<User | null>(null);
   const [processors, setProcessors] = useState<User[]>([]);
   const [lenderOrgs, setLenderOrgs] = useState<Organization[]>([]);
@@ -121,6 +126,7 @@ export function ApplicationWorkspace({ role }: { role: WorkspaceRole }) {
     setEvents(detail.events);
     setDocs(detail.documents);
     setConds(detail.conditions);
+    setDraws(detail.draws ?? []);
     setBorrower(detail.borrower);
     if (!detail.application) return;
 
@@ -393,21 +399,141 @@ export function ApplicationWorkspace({ role }: { role: WorkspaceRole }) {
 
       <section className="mt-12">
         <h2 className="text-[1.125rem] font-semibold tracking-[-0.02em] text-ink">Conditions</h2>
+        <p className="mt-2 max-w-[40rem] text-[0.9375rem] leading-relaxed text-steel">
+          Prior-to-funding checklist. Borrowers can see open items; vault, processor, and lender can
+          satisfy or waive.
+        </p>
         {conds.length === 0 ? (
           <p className="mt-4 text-[0.9375rem] text-steel">No conditions on this file.</p>
         ) : (
           <ul className="mt-4 divide-y divide-line rounded-2xl bg-white ring-1 ring-black/[0.04]">
             {conds.map((c) => (
               <li key={c.id} className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
-                <p className="text-[0.9375rem] text-charcoal">{c.description}</p>
-                <span className="rounded-full bg-paper px-2.5 py-1 text-[0.75rem] font-semibold uppercase tracking-[0.04em] text-steel">
-                  {c.status}
-                </span>
+                <div>
+                  <p className="text-[0.9375rem] text-charcoal">{c.description}</p>
+                  <span className="mt-2 inline-block rounded-full bg-paper px-2.5 py-1 text-[0.75rem] font-semibold uppercase tracking-[0.04em] text-steel">
+                    {c.status}
+                  </span>
+                </div>
+                {role === "vault" || role === "processor" || role === "lender" ? (
+                  <div className="flex flex-wrap gap-2">
+                    {(["satisfied", "waived", "open"] as const).map((s) => (
+                      <button
+                        key={s}
+                        type="button"
+                        disabled={c.status === s}
+                        onClick={() =>
+                          run(() => updateCondition(app.id, c.id, s), `Condition marked ${s}.`)
+                        }
+                        className="rounded-full px-2.5 py-1 text-[0.75rem] font-medium text-steel ring-1 ring-line hover:bg-paper disabled:opacity-40"
+                      >
+                        {s}
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
               </li>
             ))}
           </ul>
         )}
       </section>
+
+      {(app.loan_type === "rehab_fix_flip" ||
+        app.loan_type === "ground_up" ||
+        app.loan_type === "new_construction") && (
+        <section className="mt-12">
+          <div className="flex flex-wrap items-end justify-between gap-3">
+            <div>
+              <h2 className="text-[1.125rem] font-semibold tracking-[-0.02em] text-ink">
+                Draw schedule
+              </h2>
+              <p className="mt-2 max-w-[40rem] text-[0.9375rem] leading-relaxed text-steel">
+                Milestone draws for rehab and construction. Amounts are working estimates from the
+                loan amount — not a funding commitment.
+              </p>
+            </div>
+            {(role === "vault" || role === "processor" || role === "lender") && draws.length === 0 ? (
+              <Button
+                type="button"
+                variant="secondary"
+                onClick={() => run(() => seedDraws(app.id).then((d) => setDraws(d as DrawSchedule[])), "Draw schedule created.")}
+              >
+                Create draw schedule
+              </Button>
+            ) : null}
+          </div>
+          {draws.length === 0 ? (
+            <p className="mt-4 text-[0.9375rem] text-steel">
+              No draws on this file yet.
+              {role === "borrower" ? " Vault or your processor will publish a schedule when rehab funds are reserved." : ""}
+            </p>
+          ) : (
+            <ul className="mt-4 divide-y divide-line rounded-2xl bg-white ring-1 ring-black/[0.04]">
+              {draws.map((d) => (
+                <li key={d.id} className="flex flex-wrap items-start justify-between gap-3 px-4 py-3">
+                  <div>
+                    <p className="text-[0.9375rem] font-medium text-ink">{d.label}</p>
+                    <p className="mt-1 text-[0.8125rem] text-steel">
+                      {formatMoney(d.amount)} · {d.status}
+                      {d.note ? ` · ${d.note}` : ""}
+                    </p>
+                  </div>
+                  <div className="flex flex-wrap gap-2">
+                    {role === "borrower" && (d.status === "scheduled" || d.status === "rejected") ? (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          run(() => updateDraw(app.id, d.id, "requested"), "Draw requested.")
+                        }
+                        className="rounded-full px-2.5 py-1 text-[0.75rem] font-medium text-steel ring-1 ring-line hover:bg-paper"
+                      >
+                        Request draw
+                      </button>
+                    ) : null}
+                    {(role === "vault" || role === "processor" || role === "lender") &&
+                    d.status === "requested"
+                      ? (
+                          <>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                run(() => updateDraw(app.id, d.id, "approved"), "Draw approved.")
+                              }
+                              className="rounded-full px-2.5 py-1 text-[0.75rem] font-medium text-steel ring-1 ring-line hover:bg-paper"
+                            >
+                              Approve
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                run(() => updateDraw(app.id, d.id, "funded"), "Draw marked funded.")
+                              }
+                              className="rounded-full px-2.5 py-1 text-[0.75rem] font-medium text-steel ring-1 ring-line hover:bg-paper"
+                            >
+                              Fund
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                run(
+                                  () => updateDraw(app.id, d.id, "rejected", "Needs more documentation."),
+                                  "Draw rejected.",
+                                )
+                              }
+                              className="rounded-full px-2.5 py-1 text-[0.75rem] font-medium text-steel ring-1 ring-line hover:bg-paper"
+                            >
+                              Reject
+                            </button>
+                          </>
+                        )
+                      : null}
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
     </div>
   );
 }
