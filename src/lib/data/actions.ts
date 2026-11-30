@@ -19,9 +19,11 @@ import {
   markDocumentStatus as mockMarkDoc,
   markFunded as mockFunded,
   markSigningFunding as mockSigning,
+  findReusableCreditCheck as mockFindReusableCredit,
   requestCreditCheck as mockRequestCredit,
   requestInfo as mockRequestInfo,
   resolveInfoRequest as mockResolveInfo,
+  reuseValidCreditCheck as mockReuseCredit,
   seedDraws as mockSeedDraws,
   setCreditCheckFeeStatus as mockSetCreditFee,
   startInitialReview as mockStartReview,
@@ -165,12 +167,24 @@ async function postCreditCheck(appId: string, body: Record<string, unknown>) {
   return json;
 }
 
-export async function listCreditChecks(appId: string): Promise<CreditCheck[]> {
-  if (!isSupabaseConfigured()) return mockListCreditChecks(appId);
+export async function listCreditChecks(appId: string): Promise<{
+  credit_checks: CreditCheck[];
+  reusable_check: CreditCheck | null;
+}> {
+  if (!isSupabaseConfigured()) {
+    const credit_checks = mockListCreditChecks(appId);
+    const { getApplicationById } = await import("@/lib/mock/applications");
+    const app = getApplicationById(appId);
+    const reusable_check = app ? mockFindReusableCredit(app.borrower_id, appId) : null;
+    return { credit_checks, reusable_check };
+  }
   const res = await fetch(`/api/portal/applications/${appId}/credit-checks`, { cache: "no-store" });
   const json = await res.json().catch(() => ({}));
   if (!res.ok) throw new Error(json.error || "Failed to load credit checks");
-  return (json.credit_checks ?? []) as CreditCheck[];
+  return {
+    credit_checks: (json.credit_checks ?? []) as CreditCheck[],
+    reusable_check: (json.reusable_check ?? null) as CreditCheck | null,
+  };
 }
 
 export async function requestCreditCheck(
@@ -180,6 +194,18 @@ export async function requestCreditCheck(
 ): Promise<CreditCheck> {
   if (!isSupabaseConfigured()) return mockRequestCredit(appId, path, notes);
   const { credit_check } = await postCreditCheck(appId, { action: "request", path, notes });
+  return credit_check as CreditCheck;
+}
+
+export async function reuseValidCreditCheck(
+  appId: string,
+  sourceCreditCheckId?: string,
+): Promise<CreditCheck> {
+  if (!isSupabaseConfigured()) return mockReuseCredit(appId, sourceCreditCheckId);
+  const { credit_check } = await postCreditCheck(appId, {
+    action: "reuse_valid_check",
+    sourceCreditCheckId,
+  });
   return credit_check as CreditCheck;
 }
 
@@ -199,12 +225,16 @@ export async function authorizeAndStartCreditCheck(
   appId: string,
   creditCheckId: string,
   notes?: string,
+  attestationAccepted?: boolean,
 ): Promise<CreditCheck> {
-  if (!isSupabaseConfigured()) return mockAuthorizeCredit(appId, creditCheckId, notes);
+  if (!isSupabaseConfigured()) {
+    return mockAuthorizeCredit(appId, creditCheckId, notes, attestationAccepted);
+  }
   const { credit_check } = await postCreditCheck(appId, {
     action: "authorize_and_start",
     creditCheckId,
     notes,
+    attestationAccepted: !!attestationAccepted,
   });
   return credit_check as CreditCheck;
 }

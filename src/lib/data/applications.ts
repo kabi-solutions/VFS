@@ -111,11 +111,13 @@ export async function getApplicationDetail(id: string): Promise<{
   conditions: Condition[];
   draws: DrawSchedule[];
   creditChecks: import("@/lib/credit-check/types").CreditCheck[];
+  reusableCreditCheck: import("@/lib/credit-check/types").CreditCheck | null;
   borrower: User | null;
 }> {
   if (!usesSupabaseData()) {
     const application = getMockApplicationById(id) ?? null;
     const { getMockDraws, getMockCreditChecks } = await import("@/lib/mock/applications");
+    const { findReusableCreditCheck } = await import("@/lib/mock/actions");
     return {
       application,
       events: application ? getMockStatusEvents(id) : [],
@@ -123,6 +125,9 @@ export async function getApplicationDetail(id: string): Promise<{
       conditions: application ? getMockConditions(id) : [],
       draws: application ? getMockDraws(id) : [],
       creditChecks: application ? getMockCreditChecks(id) : [],
+      reusableCreditCheck: application
+        ? findReusableCreditCheck(application.borrower_id, id)
+        : null,
       borrower: application ? getMockUserById(application.borrower_id) ?? null : null,
     };
   }
@@ -131,6 +136,7 @@ export async function getApplicationDetail(id: string): Promise<{
     if (res.status === 401 || res.status === 404) {
       const application = res.status === 404 ? null : getMockApplicationById(id) ?? null;
       const { getMockDraws, getMockCreditChecks } = await import("@/lib/mock/applications");
+      const { findReusableCreditCheck } = await import("@/lib/mock/actions");
       return {
         application,
         events: application ? getMockStatusEvents(id) : [],
@@ -138,13 +144,16 @@ export async function getApplicationDetail(id: string): Promise<{
         conditions: application ? getMockConditions(id) : [],
         draws: application ? getMockDraws(id) : [],
         creditChecks: application ? getMockCreditChecks(id) : [],
+        reusableCreditCheck: application
+          ? findReusableCreditCheck(application.borrower_id, id)
+          : null,
         borrower: application ? getMockUserById(application.borrower_id) ?? null : null,
       };
     }
     throw new Error("Failed to load application");
   }
   const json = await res.json();
-  return { draws: [], creditChecks: [], ...json };
+  return { draws: [], creditChecks: [], reusableCreditCheck: null, ...json };
 }
 
 export async function updateApplicationPackage(
@@ -166,6 +175,7 @@ export async function uploadApplicationDocument(
   applicationId: string,
   file: File,
   docType: string,
+  opts?: { attestationAccepted?: boolean },
 ): Promise<Document> {
   if (!usesSupabaseData()) {
     const { addMockDocument } = await import("@/lib/mock/actions");
@@ -179,6 +189,9 @@ export async function uploadApplicationDocument(
   const form = new FormData();
   form.set("file", file);
   form.set("doc_type", docType);
+  if (docType === "credit_report" && opts?.attestationAccepted) {
+    form.set("attestation_accepted", "true");
+  }
   const res = await fetch(`/api/applications/${applicationId}/documents`, {
     method: "POST",
     body: form,

@@ -1,3 +1,6 @@
+import { buildAttestationRecord } from "@/lib/credit/attestation";
+import { mergeScoreSummary, parseCreditReportBytes } from "@/lib/credit/parse-report";
+import { creditCheckExpiresAtIso, isCreditCheckValid } from "@/lib/credit/validity";
 import { feeSnapshot, getCreditCheckProvider } from "@/lib/credit-check";
 import type {
   CreditCheck,
@@ -451,11 +454,19 @@ async function completeMockPull(app: LoanApplication, check: CreditCheck, path: 
     documentId = doc.id;
   }
 
+  let scoreSummary = result.score_summary;
+  if (first?.content_base64) {
+    const bytes = Buffer.from(first.content_base64, "base64");
+    const parsed = parseCreditReportBytes(bytes, first.mime_type);
+    scoreSummary = mergeScoreSummary(result.score_summary, parsed, stamp);
+  }
+
   check.status = "completed";
   check.provider_reference = result.provider_reference;
-  check.score_summary = result.score_summary;
+  check.score_summary = scoreSummary;
   check.document_id = documentId;
   check.completed_at = stamp;
+  check.expires_at = creditCheckExpiresAtIso(stamp);
   check.updated_at = stamp;
   app.updated_at = stamp;
   persistMockState();
@@ -496,6 +507,12 @@ export async function requestCreditCheck(
     authorized_by: null,
     authorized_at: null,
     completed_at: null,
+    expires_at: null,
+    attestation_accepted_at: null,
+    attestation_user_id: null,
+    attestation_version: null,
+    attestation_text_hash: null,
+    source_credit_check_id: null,
     notes: notes?.trim() || null,
     created_at: stamp,
     updated_at: stamp,
@@ -525,6 +542,7 @@ export async function authorizeAndStartCreditCheck(
   appId: string,
   creditCheckId: string,
   notes?: string,
+  attestationAccepted?: boolean,
 ): Promise<CreditCheck> {
   const app = requireApp(appId);
   const check = requireCreditCheck(appId, creditCheckId);
@@ -532,14 +550,114 @@ export async function authorizeAndStartCreditCheck(
     throw new Error("Not a borrower-initiated check.");
   }
   if (check.status === "completed") return check;
+  if (!attestationAccepted) {
+    throw new Error("Credit report attestation is required before submit.");
+  }
   const session = getSession();
   const stamp = nowIso();
+  const attest = buildAttestationRecord(session.user.id, stamp);
   check.status = "in_progress";
   check.authorized_by = session.user.id;
   check.authorized_at = stamp;
+  check.attestation_accepted_at = attest.attestation_accepted_at;
+  check.attestation_user_id = attest.attestation_user_id;
+  check.attestation_version = attest.attestation_version;
+  check.attestation_text_hash = attest.attestation_text_hash;
   if (notes?.trim()) check.notes = notes.trim();
   check.updated_at = stamp;
   return completeMockPull(app, check, "borrower_initiated");
+}
+
+export function findReusableCreditCheck(borrowerId: string, excludeAppId?: string): CreditCheck | null {
+  hydrateMockApplicationsFromStorage();
+  const borrowerApps = new Set(
+    loanApplications.filter((a) => a.borrower_id === borrowerId).map((a) => a.id),
+  );
+  const candidates = creditChecks
+    .filter(
+      (c) =>
+        borrowerApps.has(c.application_id) &&
+        c.application_id !== excludeAppId &&
+        isCreditCheckValid(c),
+    )
+    .sort((a, b) => (b.completed_at ?? "").localeCompare(a.completed_at ?? ""));
+  return candidates[0] ?? null;
+}
+
+export async function reuseValidCreditCheck(
+  appId: string,
+  sourceCreditCheckId?: string,
+): Promise<CreditCheck> {
+  const app = requireApp(appId);
+  const session = getSession();
+  const stamp = nowIso();
+  hydrateMockApplicationsFromStorage();
+
+  let source =
+    sourceCreditCheckId != null
+      ? creditChecks.find((c) => c.id === sourceCreditCheckId) ?? null
+      : findReusableCreditCheck(app.borrower_id, appId);
+
+  if (!source || !isCreditCheckValid(source)) {
+    throw new Error("No valid (non-expired) credit check is available to reuse. Request a new check.");
+  }
+
+  // Ensure source belongs to same borrower.
+  const sourceApp = loanApplications.find((a) => a.id === source!.application_id);
+  if (!sourceApp || sourceApp.borrower_id !== app.borrower_id) {
+    throw new Error("Credit check reuse is limited to the same borrower.");
+  }
+
+  let documentId: string | null = null;
+  if (source.document_id) {
+    const srcDoc = documents.find((d) => d.id === source!.document_id);
+    if (srcDoc) {
+      const doc: Document = {
+        ...srcDoc,
+        id: uid("doc"),
+        application_id: app.id,
+        uploaded_by: session.user.id,
+        created_at: stamp,
+        updated_at: stamp,
+        file_name: srcDoc.file_name.replace(/(\.[^.]+)?$/, "-reused$1"),
+      };
+      documents.push(doc);
+      documentId = doc.id;
+    }
+  }
+
+  const fees = feeSnapshot();
+  const check: CreditCheck = {
+    id: uid("cc"),
+    application_id: app.id,
+    status: "completed",
+    initiation_path: source.initiation_path,
+    provider: source.provider,
+    provider_reference: source.provider_reference,
+    provider_fee_cents: 0,
+    vault_fee_cents: 0,
+    total_fee_cents: 0,
+    fee_status: "waived",
+    score_summary: source.score_summary,
+    document_id: documentId,
+    requested_by: session.user.id,
+    authorized_by: source.authorized_by,
+    authorized_at: source.authorized_at,
+    completed_at: source.completed_at,
+    expires_at: source.expires_at,
+    attestation_accepted_at: source.attestation_accepted_at,
+    attestation_user_id: source.attestation_user_id,
+    attestation_version: source.attestation_version,
+    attestation_text_hash: source.attestation_text_hash,
+    source_credit_check_id: source.id,
+    notes: `Reused valid credit check from ${source.application_id} (within 10-day window). Fresh pull fees: ${fees.totalFeeCents}¢ if requested.`,
+    created_at: stamp,
+    updated_at: stamp,
+  };
+  creditChecks.unshift(check);
+  app.updated_at = stamp;
+  persistMockState();
+  return check;
 }
 
 export function setCreditCheckFeeStatus(

@@ -441,12 +441,26 @@ Runs when diligence needs them (package / UW / condition “Current credit repor
 
 | Path | Who starts | Required | Initial status | Who finishes | Result |
 | --- | --- | --- | --- | --- | --- |
-| **provider_run** | Vault / Processor / Lender **Request (provider run)** | `path`; optional `notes` | `requested` | Same roles **Run & attach report** (`complete_provider_run`) | Provider pull; `score_summary`; PDF `doc_type: credit_report`; fee due |
-| **borrower_initiated** | Ops **Request (borrower path)** | `path`; optional `notes` | `awaiting_authorization` | Borrower (file owner) or ops **Authorize & start** | Retrieve score + docs; attach report; fee due |
+| **provider_run** | Vault / Processor / Lender **Request (provider run)** | `path`; optional `notes` | `requested` | Same roles **Run & attach report** (`complete_provider_run`) | Provider pull; parse scores; PDF `doc_type: credit_report`; `completed_at` + `expires_at` (+10 days); fee due |
+| **borrower_initiated** | Ops **Request (borrower path)** | `path`; optional `notes` | `awaiting_authorization` | Borrower (file owner) or ops **Authorize & start** + **§1014 attestation checkbox** | Retrieve score + docs; parse; attest audit fields; fee due |
+| **reuse_valid_check** | Ops or borrower (same borrower) | Valid non-expired prior check | — | Creates completed row on this file | Copies score/doc within validity; fee waived; `source_credit_check_id` set |
+| **upload credit_report** | Anyone with file access | `attestation_accepted=true` | — | Document + completed check | Parser extracts scores; 10-day validity |
 
 Statuses: `requested` \| `awaiting_authorization` \| `in_progress` \| `completed` \| `failed` \| `cancelled`.
 
-### 7.2 Fee model
+### 7.2 Attestation (18 U.S.C. § 1014)
+
+Borrower-path authorize/start and credit-report document uploads require a checked attestation before submit. UI copy (version `credit-report-attest-v1`) lives in `src/lib/credit/attestation-copy.ts`:
+
+> I certify that the credit report and related information I am submitting are true and accurate to the best of my knowledge. I understand that knowingly submitting incorrect or misleading information for the purpose of influencing a financial institution is a federal crime under 18 U.S.C. § 1014.
+
+Persisted on `credit_checks`: `attestation_accepted_at`, `attestation_user_id`, `attestation_version`, `attestation_text_hash` (SHA-256 of version + text). Counsel should review final wording before production reliance.
+
+### 7.3 Score extraction
+
+`src/lib/credit/parse-report.ts` extracts FICO / Vantage / labeled scores from provider JSON and heuristic PDF/text. Invoked on provider complete and `doc_type: credit_report` upload. Results write `score_summary` (primary + optional `scores[]`) and surface in the portal Credit check panel. Mock provider PDFs include parseable `FICO Score: NNN` literals.
+
+### 7.4 Fee model
 
 ```
 total_fee_cents = provider_fee_cents + vault_fee_cents
@@ -455,22 +469,29 @@ total_fee_cents = provider_fee_cents + vault_fee_cents
 - Defaults: provider `$24.99` (`CREDIT_CHECK_PROVIDER_FEE_CENTS=2499`), Vault `$5.00` (`CREDIT_CHECK_VAULT_FEE_CENTS=500`).
 - Fee status: `due` \| `paid` \| `waived` (ops `set_fee_status` → notify vault `credit_check_fee`).
 - Provider: `CREDIT_CHECK_PROVIDER=mock|http` (+ HTTP base URL / API key when http).
+- Reused / uploaded checks: fee `waived` (staff may still request a fresh paid pull).
 
-### 7.3 Role cheat sheet
+### 7.5 10-day validity & reuse
+
+- On complete: `completed_at` set; `expires_at = completed_at + 10 days` (`CREDIT_CHECK_VALIDITY_DAYS`).
+- UI shows **Valid until** / **Expired**.
+- If a non-expired completed check exists for the same borrower on another file, portal offers **Reuse valid check** (`reuse_valid_check`) instead of forcing a new paid pull. Expired checks cannot be reused — prompt a new check. Staff can always request a fresh pull.
+
+### 7.6 Role cheat sheet
 
 | Role | Can |
 | --- | --- |
-| Vault / Processor / Lender | Request either path; complete provider run; cancel non-completed; set fee status |
-| Borrower | Authorize & start on borrower-path checks for own file; see status/fee/score; download report |
+| Vault / Processor / Lender | Request either path; complete provider run; reuse valid; cancel non-completed; set fee status |
+| Borrower | Authorize & start (with attestation) on borrower-path checks for own file; reuse valid; see status/fee/score/validity; download report |
 | Escrow | Credit panel **hidden**; may still see attached docs via Documents |
 
-### 7.4 Cancel / failure
+### 7.7 Cancel / failure
 
 - **Cancel:** ops only; not if `completed`.
 - Provider/retrieve errors → 500; check may sit `in_progress` until completed.
 - No published FICO cutoffs on marketing pages.
 
-### 7.5 Notifications
+### 7.8 Notifications
 
 - `credit_check_requested` — borrower + vault  
 - `credit_check_completed` — borrower + vault  
@@ -632,6 +653,10 @@ Inbox: `/portal/{role}/notifications`. Optional Resend + Slack via env.
 | Draw defaults | actions `DEFAULT_DRAWS` | 25/35/25/15 of loan amount |
 | LOI PDF | `buildLoiPdf` | `documents` + `loi_documents` |
 | Credit provider | `src/lib/credit-check/*` | mock \| http; attach `credit_report` |
+| Credit report parser | `src/lib/credit/parse-report.ts` | FICO/Vantage/heuristic + provider JSON → `score_summary` |
+| Credit attestation | `src/lib/credit/attestation*.ts` | §1014 certify checkbox; hash on `credit_checks` |
+| Credit validity | `src/lib/credit/validity.ts` | 10-day `expires_at`; reuse across borrower files |
+| Contact prefill | `src/lib/credit/contact-prefill.ts` + `/api/apply/contact-prefill` | Contact-only for returning Apply |
 | Notifications | `src/lib/notify.ts` | Service-role insert; optional email/Slack |
 
 ---
@@ -639,6 +664,10 @@ Inbox: `/portal/{role}/notifications`. Optional Resend + Slack via env.
 ## 14. Apply prefill keys
 
 From screener/calculators: `address`, `loanType`, `amount`, `timeline`, `purchasePrice`, `rehabBudget`, `arv`, `source` → `/apply?...` (`apply-prefill.ts`). Timeline maps to `strategy.anticipated_hold_months` when known.
+
+### 14.1 Returning-borrower contact prefill
+
+Logged-in borrowers (and `/apply?prior=`) load **contact details only** via `GET /api/apply/contact-prefill` (`src/lib/credit/contact-prefill.ts`): first/middle/last name, email, cell/secondary phone from `users` profile and/or last application package borrower block. Does **not** copy full financial package fields. On Apply submit, `users.full_name` / `users.phone` stay updated; documents remain on the borrower account/files for reuse within the credit validity window.
 
 ---
 

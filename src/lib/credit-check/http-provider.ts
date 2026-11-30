@@ -1,3 +1,4 @@
+import { mergeScoreSummary, parseCreditReportBytes, parseStructuredProviderPayload } from "@/lib/credit/parse-report";
 import { getHttpProviderConfig } from "@/lib/credit-check/config";
 import type {
   CreditCheckProvider,
@@ -69,22 +70,37 @@ async function callVendor(
   };
 
   const score = json.score_summary ?? {};
-  return {
-    provider_reference: String(json.provider_reference || `http-${Date.now()}`),
-    score_summary: {
+  const documents = (json.documents ?? [])
+    .filter((d) => d.file_name && d.content_base64)
+    .map((d) => ({
+      file_name: String(d.file_name),
+      mime_type: String(d.mime_type || "application/pdf"),
+      content_base64: String(d.content_base64),
+    }));
+
+  const structured = parseStructuredProviderPayload(json);
+  let score_summary: CreditScoreSummary = mergeScoreSummary(
+    {
       score: typeof score.score === "number" ? score.score : null,
       score_model: score.score_model != null ? String(score.score_model) : null,
       pulled_at: score.pulled_at != null ? String(score.pulled_at) : new Date().toISOString(),
       bureau: score.bureau != null ? String(score.bureau) : null,
       notes: score.notes != null ? String(score.notes) : null,
     },
-    documents: (json.documents ?? [])
-      .filter((d) => d.file_name && d.content_base64)
-      .map((d) => ({
-        file_name: String(d.file_name),
-        mime_type: String(d.mime_type || "application/pdf"),
-        content_base64: String(d.content_base64),
-      })),
+    structured,
+  );
+
+  const firstDoc = documents[0];
+  if (firstDoc) {
+    const bytes = Buffer.from(firstDoc.content_base64, "base64");
+    const parsed = parseCreditReportBytes(bytes, firstDoc.mime_type);
+    score_summary = mergeScoreSummary(score_summary, parsed, score_summary.pulled_at);
+  }
+
+  return {
+    provider_reference: String(json.provider_reference || `http-${Date.now()}`),
+    score_summary,
+    documents,
   };
 }
 

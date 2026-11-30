@@ -48,6 +48,12 @@ import {
   type SubjectPropertyInfo,
   type VestingInfo,
 } from "@/lib/apply/package";
+import {
+  CREDIT_REPORT_SUBMISSION_ATTESTATION,
+  CREDIT_REPORT_SUBMISSION_ATTESTATION_VERSION,
+} from "@/lib/credit/attestation-copy";
+import { applyContactPrefillToPackageBorrower } from "@/lib/credit/contact-prefill";
+import type { ContactPrefill } from "@/lib/credit/contact-prefill";
 import { createApplication, uploadApplicationDocument } from "@/lib/data/applications";
 import type { LoanType } from "@/lib/types/database";
 import {
@@ -215,6 +221,7 @@ export function ApplyWizard({
   const [portalPassword, setPortalPassword] = useState("");
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [savedAt, setSavedAt] = useState<string | null>(null);
+  const [creditReportAttested, setCreditReportAttested] = useState(false);
   const [result, setResult] = useState<{
     referenceCode: string;
     applicationId: string;
@@ -263,6 +270,33 @@ export function ApplyWizard({
     }
     setBootstrapped(true);
   }, []);
+
+  // Returning borrower / logged-in session: contact-only prefill (not full financial package).
+  useEffect(() => {
+    if (!bootstrapped || resumePrompt) return;
+    let cancelled = false;
+    const qs = priorApplicationId
+      ? `?prior=${encodeURIComponent(priorApplicationId)}`
+      : "";
+    fetch(`/api/apply/contact-prefill${qs}`, { cache: "no-store" })
+      .then(async (res) => {
+        if (!res.ok) return null;
+        return (await res.json()) as { contact?: ContactPrefill };
+      })
+      .then((json) => {
+        if (cancelled || !json?.contact) return;
+        setPkg((prev) => ({
+          ...prev,
+          borrower: applyContactPrefillToPackageBorrower(prev.borrower, json.contact!),
+        }));
+      })
+      .catch(() => {
+        /* anonymous Apply — no server prefill */
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [bootstrapped, resumePrompt, priorApplicationId]);
 
   const forcedLoanType = resolveForcedGroundUpLoanType(loanType, pkg);
   const loanTypeAutoNote = forcedLoanType ? groundUpForceReason(pkg) : null;
@@ -472,9 +506,17 @@ export function ApplyWizard({
       return;
     }
 
+    const validDocsPrecheck = pendingDocs.filter((d) => !d.error);
+    const hasCreditReportUpload = validDocsPrecheck.some((d) => d.doc_type === "credit_report");
+    if (hasCreditReportUpload && !creditReportAttested) {
+      setSubmitError("Confirm the credit-report attestation before submitting.");
+      goTo({ phaseId: "package", subStepId: "documents" });
+      return;
+    }
+
     setSubmitting(true);
     try {
-      const validDocs = pendingDocs.filter((d) => !d.error);
+      const validDocs = validDocsPrecheck;
       const finalPkg: ApplicationPackage = applyGroundUpLoanRequestFlags({
         ...pkg,
         construction_budget: showBudget
@@ -531,7 +573,10 @@ export function ApplyWizard({
       const uploadFailures: string[] = [];
       for (const doc of docsWithFiles) {
         try {
-          await uploadApplicationDocument(application.id, doc.file!, doc.doc_type);
+          await uploadApplicationDocument(application.id, doc.file!, doc.doc_type, {
+            attestationAccepted:
+              doc.doc_type === "credit_report" ? creditReportAttested : undefined,
+          });
         } catch (uploadErr) {
           uploadFailures.push(
             `${doc.file_name}: ${uploadErr instanceof Error ? uploadErr.message : "upload failed"}`,
@@ -845,16 +890,35 @@ export function ApplyWizard({
           <PackageContractorPanel {...shared} />
         ) : null}
         {location.phaseId === "package" && location.subStepId === "documents" ? (
-          <PackageDocumentsPanel
-            pkg={pkg}
-            patchPkg={patchPkg}
-            pendingDocs={pendingDocs}
-            setPendingDocs={setPendingDocs}
-            defaultDocType={defaultDocType}
-            setDefaultDocType={setDefaultDocType}
-            dragOver={dragOver}
-            setDragOver={setDragOver}
-          />
+          <>
+            <PackageDocumentsPanel
+              pkg={pkg}
+              patchPkg={patchPkg}
+              pendingDocs={pendingDocs}
+              setPendingDocs={setPendingDocs}
+              defaultDocType={defaultDocType}
+              setDefaultDocType={setDefaultDocType}
+              dragOver={dragOver}
+              setDragOver={setDragOver}
+            />
+            {pendingDocs.some((d) => d.doc_type === "credit_report" && !d.error) ? (
+              <label className="mt-6 flex items-start gap-3 rounded-[1.25rem] border border-line px-4 py-4 text-[0.9375rem] text-charcoal">
+                <input
+                  type="checkbox"
+                  className="mt-1 min-h-[1.25rem] min-w-[1.25rem]"
+                  checked={creditReportAttested}
+                  onChange={(e) => setCreditReportAttested(e.target.checked)}
+                />
+                <span>
+                  {/* Counsel should review final attestation wording before production reliance. */}
+                  {CREDIT_REPORT_SUBMISSION_ATTESTATION}
+                  <span className="mt-1 block text-[0.8125rem] text-steel">
+                    {CREDIT_REPORT_SUBMISSION_ATTESTATION_VERSION}
+                  </span>
+                </span>
+              </label>
+            ) : null}
+          </>
         ) : null}
 
         <div className={stickyFooterClass}>
