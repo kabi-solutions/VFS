@@ -6,7 +6,6 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient as createServerClient } from "@/lib/supabase/server";
 import { hasServiceRole } from "@/lib/supabase/env";
 import type { Document } from "@/lib/types/database";
-import { notifyBorrowerOnApplication } from "@/lib/notify";
 
 type CreateOptions = CreateApplicationInput & {
   password?: string;
