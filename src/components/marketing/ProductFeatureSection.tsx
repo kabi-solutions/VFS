@@ -45,10 +45,10 @@ export function ProductFeatureSection({ feature }: { feature: ProductFeature }) 
           src={feature.image.src}
           alt={feature.image.alt}
           greenAccent="corner"
-          className="absolute inset-[12%] overflow-hidden rounded-[1.5rem] shadow-[0_20px_50px_rgba(0,0,0,0.12)]"
+          className="absolute inset-[6%] overflow-hidden rounded-[1.5rem] shadow-[0_20px_50px_rgba(0,0,0,0.12)] sm:inset-[8%]"
           sizes="(max-width: 1024px) 90vw, 480px"
         />
-        <div className="absolute left-[8%] top-[10%] z-10 max-w-[14rem] rounded-2xl bg-white p-4 shadow-[0_12px_40px_rgba(0,0,0,0.12)] sm:left-[6%] sm:top-[12%]">
+        <div className="absolute left-[5%] top-[8%] z-10 max-w-[14rem] rounded-2xl bg-white p-4 shadow-[0_12px_40px_rgba(0,0,0,0.12)] sm:left-[4%] sm:top-[10%]">
           <div className="flex items-start gap-3">
             <span className="mt-0.5 flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-green-soft text-green">
               <svg viewBox="0 0 20 20" fill="none" className="h-4 w-4" aria-hidden>

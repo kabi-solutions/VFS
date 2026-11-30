@@ -38,6 +38,7 @@ export default function FaqsPage() {
         description="Clear answers on how Vault funds investor deals — from Apply through signing — without invented rate tables or license IDs on the page."
         primaryCta={{ href: "/apply", label: "Apply Now", shine: true }}
         secondaryCta={{ href: "/contact", label: "Contact Vault" }}
+        image={images.plans}
       />
 
       <SoftStage src={images.plans.src}>

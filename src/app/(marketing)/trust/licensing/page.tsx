@@ -25,6 +25,7 @@ export default function Page() {
         title="Licensing & compliance."
         description="Diligence pack on request. Licensing identifiers and state coverage are published only when Vault’s compliance pack is ready — never invented for the site."
         secondaryCta={{ href: "/contact", label: "Request compliance pack" }}
+        image={images.plans}
       />
 
       <Section>

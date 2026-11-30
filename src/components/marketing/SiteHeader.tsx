@@ -119,14 +119,14 @@ export function SiteHeader() {
       }`}
       onMouseLeave={() => setOpen(null)}
     >
-      <div className="mx-auto flex h-12 max-w-[980px] items-center justify-between gap-6 px-6 lg:px-8">
+      <div className="mx-auto flex h-16 max-w-[980px] items-center justify-between gap-6 px-6 lg:px-8">
         <Link href="/" className="relative flex shrink-0 items-center" aria-label="Vault Financial Services home">
           <Image
             src="/brand/vault-logo.png"
             alt="Vault Financial Services LLC"
-            width={148}
-            height={40}
-            className="h-7 w-auto"
+            width={220}
+            height={60}
+            className="h-10 w-auto sm:h-11"
             priority
           />
         </Link>

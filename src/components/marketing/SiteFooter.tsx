@@ -46,9 +46,9 @@ export function SiteFooter() {
             <Image
               src="/brand/vault-logo-white.png"
               alt="Vault Financial Services LLC"
-              width={120}
-              height={48}
-              className="h-8 w-auto opacity-90"
+              width={168}
+              height={68}
+              className="h-10 w-auto opacity-95 sm:h-11"
             />
             <p className="mt-5 max-w-sm text-[0.9375rem] leading-relaxed text-white/55">
               Private real estate credit for investors — apply, track, and fund through Vector by

@@ -17,6 +17,14 @@ export const metadata: Metadata = {
   },
   description:
     "Institutional private capital for real estate investors — fix & flip, bridge, ground-up construction, and DSCR lending.",
+  icons: {
+    icon: [
+      { url: "/brand/vault-logo.png", type: "image/png" },
+      { url: "/icon", type: "image/png" },
+    ],
+    apple: [{ url: "/apple-icon", type: "image/png" }],
+    shortcut: "/brand/vault-logo.png",
+  },
   openGraph: {
     type: "website",
     siteName: SITE_NAME,

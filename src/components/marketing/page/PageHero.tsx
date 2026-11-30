@@ -80,7 +80,7 @@ export function PageHero({
               src={image.src}
               alt={image.alt}
               greenAccent="corner"
-              className="absolute inset-[10%] overflow-hidden rounded-[1.5rem] shadow-[0_20px_50px_rgba(0,0,0,0.12)]"
+              className="absolute inset-[6%] overflow-hidden rounded-[1.5rem] shadow-[0_20px_50px_rgba(0,0,0,0.12)] sm:inset-[8%]"
               sizes="(max-width: 1024px) 90vw, 480px"
               priority
             />

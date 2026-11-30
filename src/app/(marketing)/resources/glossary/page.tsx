@@ -18,6 +18,7 @@ export default function GlossaryPage() {
         description="Short definitions for terms you will see in applications, term sheets, and underwriting — written for operators, not jargon for its own sake."
         primaryCta={{ href: "/resources", label: "Learning Center" }}
         secondaryCta={{ href: "/apply", label: "Apply Now", shine: true }}
+        image={images.privateMoney}
       />
 
       <Section narrow>

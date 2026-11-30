@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { DealScreener } from "@/components/marketing/DealScreener";
 import { QualificationBox } from "@/components/marketing/QualificationBox";
-import { FinalCta, Section } from "@/components/marketing/page";
+import { FinalCta, PageHero, Section } from "@/components/marketing/page";
 import { CTA_PRIMARY, CTA_TERTIARY } from "@/lib/config/ctas";
 import { images } from "@/lib/marketing/images";
 
@@ -14,20 +14,13 @@ export const metadata: Metadata = {
 export default function ScreenerPage() {
   return (
     <>
-      <section className="bg-white">
-        <div className="mx-auto max-w-[1080px] px-6 pb-6 pt-14 lg:px-8 lg:pt-16">
-          <p className="text-[0.8125rem] font-semibold tracking-[0.08em] text-green uppercase">
-            Pre-approval screener
-          </p>
-          <h1 className="headline-lg mt-3 max-w-[18ch] text-balance text-ink">
-            Is Vault the right fit for your project?
-          </h1>
-          <p className="body-lg mt-4 max-w-[36rem]">
-            Give us 2 minutes and we&apos;ll give you a pre-approval. Four fields. No credit
-            decision.
-          </p>
-        </div>
-      </section>
+      <PageHero
+        eyebrow="Pre-approval screener"
+        title="Is Vault the right fit for your project?"
+        description="Give us 2 minutes and we’ll give you a pre-approval. Four fields. No credit decision."
+        image={images.investor}
+        tone="white"
+      />
 
       <Section tone="paper" className="!pt-4">
         <DealScreener />

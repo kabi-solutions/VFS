@@ -23,6 +23,7 @@ export default function Page() {
         title="Legal."
         description="Privacy, Terms, and lending disclosures in one place. Summaries below describe how Vault operates; contact us for the full counsel-approved document set."
         secondaryCta={{ href: "/contact", label: "Contact Vault" }}
+        image={images.capital}
       />
 
       <Section narrow>

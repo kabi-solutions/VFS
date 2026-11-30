@@ -195,8 +195,18 @@ export function HomePage() {
       </section>
 
       {/* Benefit strip */}
-      <section className="border-y border-line bg-paper">
-        <div className="mx-auto grid max-w-[1080px] gap-8 px-6 py-12 sm:grid-cols-3 lg:px-8">
+      <section className="relative overflow-hidden border-y border-line bg-paper">
+        <div className="pointer-events-none absolute inset-0" aria-hidden>
+          <Image
+            src={images.privateMoney.src}
+            alt=""
+            fill
+            className="object-cover opacity-[0.12]"
+            sizes="100vw"
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-paper/95 via-paper/92 to-green-mist/90" />
+        </div>
+        <div className="relative mx-auto grid max-w-[1080px] gap-8 px-6 py-12 sm:grid-cols-3 lg:px-8">
           {[
             {
               title: "Quickly apply for your loan in one location. No endless emailing back-and-forth.",
@@ -230,8 +240,18 @@ export function HomePage() {
       </section>
 
       {/* Solutions intro */}
-      <section className="bg-white pt-16 lg:pt-20">
-        <div className="mx-auto max-w-[40rem] px-6 text-center lg:px-8">
+      <section className="relative overflow-hidden bg-white pt-16 lg:pt-20">
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-40" aria-hidden>
+          <Image
+            src={images.funded.src}
+            alt=""
+            fill
+            className="object-cover object-center opacity-[0.10]"
+            sizes="100vw"
+          />
+          <div className="absolute inset-0 bg-gradient-to-b from-white/40 via-white/90 to-white" />
+        </div>
+        <div className="relative mx-auto max-w-[40rem] px-6 text-center lg:px-8">
           <h2 className="headline-lg text-balance">The right solution for you.</h2>
           <p className="body-lg mt-5">
             Whether it&apos;s a fix &amp; flip, bridge, ground-up, or DSCR, we specialize in finding
@@ -278,26 +298,26 @@ export function HomePage() {
         </div>
       </section>
 
-      {/* Borrower-focused CTA band (capital partners removed from home) */}
+      {/* Borrower-focused CTA band — substantial edge-to-edge visual */}
       <section className="bg-white">
         <div className="mx-auto max-w-[1080px] px-6 py-[var(--spacing-section)] lg:px-8">
-          <div className="overflow-hidden rounded-[2rem] bg-green-mist">
-            <div className="grid items-center gap-0 lg:grid-cols-2">
-              <div className="relative aspect-[16/10] lg:aspect-auto lg:min-h-[22rem]">
+          <div className="overflow-hidden rounded-[2rem] bg-green-mist shadow-[0_20px_60px_rgba(0,0,0,0.06)] ring-1 ring-black/[0.04]">
+            <div className="grid lg:min-h-[28rem] lg:grid-cols-2">
+              <div className="relative isolate min-h-[18rem] sm:min-h-[22rem] lg:min-h-[28rem]">
                 <BrandImage
                   src={images.investor.src}
                   alt={images.investor.alt}
-                  greenAccent="corner"
+                  greenAccent="edge"
                   className="absolute inset-0"
                   sizes="(max-width: 1024px) 100vw, 50vw"
                 />
               </div>
-              <div className="p-8 lg:p-12">
+              <div className="flex flex-col justify-center p-8 sm:p-10 lg:p-12">
                 <p className="text-[0.875rem] font-semibold text-green">For borrowers</p>
-                <h2 className="mt-2 text-[1.75rem] font-semibold tracking-[-0.03em] text-ink">
+                <h2 className="mt-2 text-[1.75rem] font-semibold tracking-[-0.03em] text-ink sm:text-[2rem]">
                   Get started now with Vault.
                 </h2>
-                <p className="mt-3 text-[1.0625rem] leading-relaxed text-steel">
+                <p className="mt-3 max-w-[28rem] text-[1.0625rem] leading-relaxed text-steel">
                   Quickly apply for funding, track your application in real-time, and stay organized
                   in Vector by Vault.
                 </p>
