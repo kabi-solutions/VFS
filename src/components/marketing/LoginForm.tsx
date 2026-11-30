@@ -200,6 +200,14 @@ export function LoginForm() {
         ) : null}
       </div>
 
+      {mode === "password" ? (
+        <p className="mt-3 text-right text-[0.875rem]">
+          <Link href="/forgot-password" className="font-medium text-green hover:text-green-hover">
+            Forgot password?
+          </Link>
+        </p>
+      ) : null}
+
       {error ? <p className="mt-4 text-[0.875rem] text-red-700">{error}</p> : null}
       {info ? <p className="mt-4 text-[0.875rem] text-green">{info}</p> : null}
 

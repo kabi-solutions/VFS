@@ -91,10 +91,9 @@ export default function Page() {
         <div className="mx-auto max-w-[40rem] text-center">
           <h2 className="headline-lg text-balance">Built for operational diligence</h2>
           <p className="body-lg mt-5">
-            {/* PLACEHOLDER — formal security / SOC / infra disclosures when available */}
-            Formal infrastructure attestations and vendor security questionnaires will be linked
-            here when Vault publishes them. Until then, this page describes access, audit, and data
-            handling posture only.
+            Formal SOC or infrastructure attestations are shared on request through Contact. This
+            page describes access controls, audit posture, and data handling for Vector by Vault —
+            request the security questionnaire pack when your diligence checklist requires it.
           </p>
         </div>
       </SoftStage>

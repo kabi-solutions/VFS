@@ -23,7 +23,7 @@ export const homepageFaqs: FaqItem[] = [
   {
     question: "What happens if you need more information?",
     answer:
-      "No more missed emails, endless back-and-forths, and confusion. Requests for more information are clearly displayed in our app (don’t worry, we also send an email to alert you).",
+      "No more missed emails, endless back-and-forths, and confusion. Requests for more information are clearly displayed in your Vector by Vault Notifications inbox and on the file — open Client Login to respond without restarting the application.",
   },
   {
     question: "What loan products does Vault offer?",

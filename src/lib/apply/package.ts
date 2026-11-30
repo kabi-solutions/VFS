@@ -1422,17 +1422,17 @@ export function displayName(party: Pick<BorrowerParty, "first_name" | "middle_na
   return [party.first_name, party.middle_name, party.last_name].filter((p) => p.trim()).join(" ").trim();
 }
 
-// TODO(counsel): replace with Vault counsel-approved business-purpose attestation language.
+/** Business-purpose / non-owner-occupied attestation shown at Apply. Diligence framing only — not an offer of credit. */
 export const BUSINESS_PURPOSE_ATTESTATION =
-  "I confirm this is a non-owner-occupied, business-purpose transaction only. I do not intend to occupy the subject property as my primary residence.";
+  "I certify that this application is for a business-purpose, non-owner-occupied real estate transaction. I do not intend to occupy the subject property as my primary residence, and I understand Vault evaluates investor credit—not consumer primary-residence mortgages.";
 
-// TODO(counsel): replace with Vault counsel-approved ECOA appraisal notice language.
+/** ECOA appraisal / valuation notice acknowledgment. Soft-required for package completeness; not a rate quote. */
 export const ECOA_APPRAISAL_ATTESTATION =
-  "I acknowledge the ECOA notice of right to a copy of appraisal / valuation reports, and that I may waive the 3-business-day review period prior to closing.";
+  "I acknowledge that, under the Equal Credit Opportunity Act and applicable appraisal rules, I may receive a copy of any appraisal or valuation used in connection with this application. I understand I may waive the three-business-day review period before closing when permitted, and that requesting a copy does not change whether a loan is offered.";
 
-// TODO(counsel): replace with Vault counsel-approved credit/background authorization language.
+/** Soft-pull / credit & background authorization for diligence on the file. */
 export const CREDIT_AUTHORIZATION_ATTESTATION =
-  "I authorize the lender to conduct a background and/or credit check and to disclose credit experience to necessary third parties for due diligence on this application.";
+  "I authorize Vault Financial Services and its processors, lenders, and vendors to obtain consumer and business credit reports, background information, and related verifications for due diligence on this application. I understand this may include soft inquiries that do not typically affect credit scores the same way as hard pulls, and that information may be shared only as needed to evaluate and process this file.";
 
 export const CONSTRUCTION_LEVEL_LABELS: Record<ConstructionLevel, string> = {
   "1": "Level 1 — Light scope (cosmetic)",

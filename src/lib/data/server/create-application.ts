@@ -1,6 +1,7 @@
 import { getPackageCompleteness } from "@/lib/apply/package";
 import type { CreateApplicationInput, CreateApplicationResult } from "@/lib/mock/applications";
 import { mapApplication, mapDocument, mapStatusEvent, mapUser } from "@/lib/data/mappers";
+import { notifyBorrowerOnApplication } from "@/lib/notify";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient as createServerClient } from "@/lib/supabase/server";
 import { hasServiceRole } from "@/lib/supabase/env";
@@ -213,6 +214,17 @@ export async function createApplicationServer(
     } catch {
       sessionEstablished = false;
     }
+  }
+
+  try {
+    await notifyBorrowerOnApplication({
+      borrowerId: user.id,
+      borrowerEmail: email,
+      applicationId: application.id,
+      referenceCode: application.reference_code,
+    });
+  } catch {
+    /* notifications are best-effort */
   }
 
   return {

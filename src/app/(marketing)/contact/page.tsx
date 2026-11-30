@@ -39,13 +39,21 @@ export default function ContactPage() {
             <dl className="mt-8 space-y-4 border-t border-line pt-6 text-[0.9375rem]">
               <div>
                 <dt className="font-medium text-charcoal">Headquarters</dt>
-                {/* PLACEHOLDER — confirm address with Vault */}
                 <dd className="mt-1 text-steel">Las Vegas, Nevada · Southern Nevada</dd>
               </div>
               <div>
-                <dt className="font-medium text-charcoal">Email</dt>
-                {/* PLACEHOLDER — confirm public inbox with Vault */}
-                <dd className="mt-1 text-steel">hello@vaultfinancial.example</dd>
+                <dt className="font-medium text-charcoal">Inquiries</dt>
+                <dd className="mt-1 text-steel">
+                  Use the form on this page — we route borrower, partnership, media, and recruiting
+                  messages from one intake.
+                </dd>
+              </div>
+              <div>
+                <dt className="font-medium text-charcoal">Diligence pack</dt>
+                <dd className="mt-1 text-steel">
+                  Request licensing or security questionnaires through this form or Partner
+                  Application — we do not publish license IDs on marketing pages.
+                </dd>
               </div>
               <div>
                 <dt className="font-medium text-charcoal">Hours</dt>

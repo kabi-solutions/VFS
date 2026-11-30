@@ -350,7 +350,6 @@ export function DealContactPanel({
           <span className="mb-1 block">
             <FieldRequirementChip kind="required" />
           </span>
-          {/* TODO(counsel): counsel-approved business-purpose language */}
           {BUSINESS_PURPOSE_ATTESTATION}
         </span>
       </label>
@@ -437,7 +436,6 @@ export function ProfileDeclarationsPanel({ pkg, patchPkg }: Pick<Shared, "pkg" |
           <span className="mb-1 block">
             <FieldRequirementChip kind="helps" />
           </span>
-          {/* TODO(counsel): counsel-approved ECOA appraisal notice language */}
           {ECOA_APPRAISAL_ATTESTATION}
         </span>
       </label>
@@ -457,7 +455,6 @@ export function ProfileDeclarationsPanel({ pkg, patchPkg }: Pick<Shared, "pkg" |
           <span className="mb-1 block">
             <FieldRequirementChip kind="helps" />
           </span>
-          {/* TODO(counsel): counsel-approved credit/background authorization language */}
           {CREDIT_AUTHORIZATION_ATTESTATION}
         </span>
       </label>

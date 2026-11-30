@@ -8,7 +8,6 @@ export function getOrganizationJsonLd() {
     name: SITE_NAME,
     legalName: "Vault Financial Services LLC",
     url: SITE_URL,
-    /* PLACEHOLDER — confirm logo URL and contact points with Vault */
     logo: `${SITE_URL}/brand/vault-logo.png`,
     description:
       "Institutional private capital for real estate investors — fix and flip, bridge, ground-up construction, and DSCR lending.",

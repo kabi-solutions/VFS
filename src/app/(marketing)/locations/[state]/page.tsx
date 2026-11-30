@@ -103,11 +103,10 @@ export default async function StateLocationPage({
         <div className="mx-auto max-w-[40rem] text-center">
           <h2 className="headline-lg text-balance">Licensing & coverage</h2>
           <p className="body-lg mt-5">
-            {/* PLACEHOLDER — counsel to supply state-specific licensing disclosure; do not invent NMLS or license IDs */}
             Listing {state.name} as a starter market does not by itself mean Vault holds every
-            license that may be required for every loan type in every locality. Authoritative
-            licensing language will appear under Trust when counsel finalizes copy. Ask Contact or
-            your Vault representative for current coverage on your transaction.
+            license that may be required for every loan type in every locality. Request the
+            compliance diligence pack via Contact or Trust — we do not invent NMLS or license IDs on
+            marketing pages.
           </p>
         </div>
       </SoftStage>

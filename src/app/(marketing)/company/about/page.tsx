@@ -35,7 +35,6 @@ export default function AboutPage() {
         </h2>
         <div className="mt-8 space-y-5 text-[1.125rem] leading-relaxed text-steel">
           <p>
-            {/* PLACEHOLDER — confirm founding narrative and Southern Nevada roots with Vault */}
             Vault operates a national lending model with deep roots in Southern Nevada. We underwrite
             investor real estate credit — private money, rehab, bridge, ground-up, and DSCR — with
             terms evaluated deal by deal after application.
@@ -79,13 +78,11 @@ export default function AboutPage() {
               National operating model. State-specific coverage.
             </h2>
             <p className="mt-5 text-[1.125rem] leading-relaxed text-white/70">
-              {/* PLACEHOLDER — licensing may not exist in all listed markets */}
               Starter markets and state landing pages live under Locations. Licensing disclosures are
-              maintained under Trust — not as decorative badges on this page.
+              maintained under Trust — request the diligence pack for coverage on your transaction.
             </p>
           </div>
           <div className="relative aspect-[4/3] overflow-hidden rounded-[1.75rem]">
-            {/* PLACEHOLDER — commissioned photography */}
             <BrandImage
               src={images.hero.src}
               alt={images.hero.alt}

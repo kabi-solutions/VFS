@@ -212,3 +212,6 @@ create index messages_application_id_idx on public.messages (application_id);
 -- public.audit_events (append-only)
 -- public.apply_drafts
 -- RLS policies + triggers live in migrations, not duplicated here.
+
+-- Additive (see migrations/20261130220000_notifications.sql):
+-- public.notifications (in-app alerts; mark read via RLS update)

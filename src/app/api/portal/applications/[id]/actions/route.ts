@@ -1,9 +1,12 @@
 import { NextResponse } from "next/server";
-import { buildPlaceholderLoiPdf } from "@/lib/apply/allowed-uploads";
+import { buildLoiPdf, loiPdfInputFromApplication } from "@/lib/apply/loi-pdf";
 import { mapApplication, mapCondition, mapDocument } from "@/lib/data/mappers";
 import { getServerAppSession } from "@/lib/data/session-server";
+import { applicationStatusLabels } from "@/lib/labels/status-labels";
+import { notifyInfoRequested } from "@/lib/notify";
 import { createClient } from "@/lib/supabase/server";
-import { isSupabaseConfigured } from "@/lib/supabase/env";
+import { createAdminClient } from "@/lib/supabase/admin";
+import { hasServiceRole, isSupabaseConfigured } from "@/lib/supabase/env";
 import type { ApplicationStatus, DocumentStatus } from "@/lib/types/database";
 
 export const runtime = "nodejs";
@@ -129,6 +132,27 @@ export async function POST(request: Request, { params }: Params) {
           .update({ info_requested_from: app.status, updated_at: now })
           .eq("id", id);
         const updated = await pushStatus("info_requested", body.note);
+        try {
+          let borrowerEmail: string | null = null;
+          if (hasServiceRole()) {
+            const admin = createAdminClient();
+            const { data: borrower } = await admin
+              .from("users")
+              .select("email")
+              .eq("id", app.borrower_id)
+              .maybeSingle();
+            borrowerEmail = borrower?.email ? String(borrower.email) : null;
+          }
+          await notifyInfoRequested({
+            borrowerId: app.borrower_id,
+            borrowerEmail,
+            applicationId: id,
+            referenceCode: app.reference_code,
+            note: body.note,
+          });
+        } catch {
+          /* notifications are best-effort */
+        }
         return NextResponse.json({ application: updated });
       }
       case "resolve_info": {
@@ -166,7 +190,24 @@ export async function POST(request: Request, { params }: Params) {
       case "generate_loi": {
         const fileName = `LOI-${app.reference_code}.pdf`;
         const storage_path = `${id}/${crypto.randomUUID()}-${fileName}`;
-        const pdfBytes = buildPlaceholderLoiPdf(app.reference_code);
+        let borrowerName: string | null = null;
+        try {
+          const { data: borrower } = await db
+            .from("users")
+            .select("full_name")
+            .eq("id", app.borrower_id)
+            .maybeSingle();
+          borrowerName = borrower?.full_name ? String(borrower.full_name) : null;
+        } catch {
+          borrowerName = null;
+        }
+        const pdfBytes = buildLoiPdf(
+          loiPdfInputFromApplication({
+            ...app,
+            borrower_name: borrowerName,
+            status_label: applicationStatusLabels.loi_issued.label,
+          }),
+        );
         const { error: uploadError } = await db.storage.from(DOC_BUCKET).upload(storage_path, pdfBytes, {
           contentType: "application/pdf",
           upsert: false,
@@ -193,10 +234,16 @@ export async function POST(request: Request, { params }: Params) {
         const payload = {
           reference_code: app.reference_code,
           property_address: app.property_address,
+          property_city: app.property_city,
+          property_state: app.property_state,
+          property_postal: app.property_postal,
           loan_amount: app.loan_amount,
           loan_type: app.loan_type,
+          purchase_price: app.purchase_price,
+          estimated_arv: app.estimated_arv,
+          borrower_name: borrowerName,
           generated_at: now,
-          note: "Placeholder LOI PDF — replace with counsel-approved template before production legal use.",
+          disclaimer: "Subject to diligence — not a commitment to lend.",
         };
         const { error: loiError } = await db.from("loi_documents").insert({
           application_id: id,
