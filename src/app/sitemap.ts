@@ -28,6 +28,7 @@ const staticRoutes = [
   "/resources/tools/bridge-cash-to-close",
   "/resources/tools/draw-schedule",
   "/screener",
+  "/brokers",
   "/strategies",
   "/resources/guides/how-hard-money-works",
   "/resources/guides/fix-flip-financing-101",

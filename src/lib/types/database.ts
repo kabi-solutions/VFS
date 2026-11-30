@@ -148,6 +148,39 @@ export interface Condition {
   satisfied_at: string | null;
 }
 
+export type DrawStatus = "scheduled" | "requested" | "approved" | "funded" | "rejected";
+
+export interface DrawSchedule {
+  id: string;
+  application_id: string;
+  label: string;
+  amount: number;
+  sort_order: number;
+  status: DrawStatus;
+  note: string | null;
+  requested_at: string | null;
+  decided_at: string | null;
+  created_by: string | null;
+  decided_by: string | null;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface BrokerReferral {
+  id: string;
+  firm_name: string;
+  contact_name: string;
+  email: string;
+  phone: string | null;
+  markets: string | null;
+  borrower_name: string | null;
+  property_address: string | null;
+  estimated_loan_amount: number | null;
+  notes: string | null;
+  status: string;
+  created_at: string;
+}
+
 export interface CommissionRecord {
   id: string;
   application_id: string;

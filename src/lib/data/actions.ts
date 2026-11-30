@@ -12,12 +12,21 @@ import {
   markSigningFunding as mockSigning,
   requestInfo as mockRequestInfo,
   resolveInfoRequest as mockResolveInfo,
+  seedDraws as mockSeedDraws,
   startInitialReview as mockStartReview,
   submitPackageToLender as mockSubmitPackage,
   transitionStatus as mockTransition,
+  updateCondition as mockUpdateCondition,
+  updateDraw as mockUpdateDraw,
 } from "@/lib/mock/actions";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
-import type { ApplicationStatus, DocumentStatus, LoanApplication } from "@/lib/types/database";
+import type {
+  ApplicationStatus,
+  ConditionStatus,
+  DocumentStatus,
+  DrawStatus,
+  LoanApplication,
+} from "@/lib/types/database";
 
 async function postAction(appId: string, body: Record<string, unknown>) {
   const res = await fetch(`/api/portal/applications/${appId}/actions`, {
@@ -115,4 +124,21 @@ export async function markDocumentStatus(docId: string, status: DocumentStatus, 
   if (!isSupabaseConfigured()) return mockMarkDoc(docId, status);
   const { document } = await postAction(appId, { action: "mark_document", docId, status });
   return document;
+}
+
+export async function updateCondition(appId: string, conditionId: string, status: ConditionStatus) {
+  if (!isSupabaseConfigured()) return mockUpdateCondition(appId, conditionId, status);
+  return postAction(appId, { action: "update_condition", conditionId, status });
+}
+
+export async function seedDraws(appId: string) {
+  if (!isSupabaseConfigured()) return mockSeedDraws(appId);
+  const { draws } = await postAction(appId, { action: "seed_draws" });
+  return draws;
+}
+
+export async function updateDraw(appId: string, drawId: string, status: DrawStatus, note?: string) {
+  if (!isSupabaseConfigured()) return mockUpdateDraw(appId, drawId, status, note);
+  const { draw } = await postAction(appId, { action: "update_draw", drawId, status, note });
+  return draw;
 }

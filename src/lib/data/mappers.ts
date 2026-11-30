@@ -2,6 +2,7 @@ import type { ApplicationPackage } from "@/lib/apply/package";
 import type {
   Condition,
   Document,
+  DrawSchedule,
   LoanApplication,
   Organization,
   StatusEvent,
@@ -116,5 +117,23 @@ export function mapCondition(row: Record<string, unknown>): Condition {
     created_by: row.created_by ? String(row.created_by) : null,
     created_at: String(row.created_at),
     satisfied_at: row.satisfied_at ? String(row.satisfied_at) : null,
+  };
+}
+
+export function mapDrawSchedule(row: Record<string, unknown>): DrawSchedule {
+  return {
+    id: String(row.id),
+    application_id: String(row.application_id),
+    label: String(row.label),
+    amount: requireNum(row.amount),
+    sort_order: requireNum(row.sort_order),
+    status: row.status as DrawSchedule["status"],
+    note: row.note != null ? String(row.note) : null,
+    requested_at: row.requested_at ? String(row.requested_at) : null,
+    decided_at: row.decided_at ? String(row.decided_at) : null,
+    created_by: row.created_by ? String(row.created_by) : null,
+    decided_by: row.decided_by ? String(row.decided_by) : null,
+    created_at: String(row.created_at),
+    updated_at: String(row.updated_at),
   };
 }

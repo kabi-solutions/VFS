@@ -29,6 +29,7 @@ const resources = [
   { href: "/resources/faqs", label: "FAQs" },
   { href: "/resources/case-studies", label: "Case Studies" },
   { href: "/screener", label: "2-minute pre-approval" },
+  { href: "/brokers", label: "Broker referrals" },
 ];
 
 const trust = [

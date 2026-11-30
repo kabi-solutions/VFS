@@ -21,6 +21,7 @@ const columns = [
       { href: "/resources/tools", label: "Investor Tools" },
       { href: "/strategies", label: "Strategies" },
       { href: "/screener", label: "2-minute pre-approval" },
+      { href: "/brokers", label: "Broker referrals" },
       { href: "/locations", label: "States We Serve" },
       { href: "/contact", label: "Contact" },
     ],

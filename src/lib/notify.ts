@@ -15,7 +15,8 @@ async function maybeSendEmail(to: string, subject: string, text: string): Promis
   const key = process.env.RESEND_API_KEY?.trim();
   if (!key) return false;
   const from =
-    process.env.RESEND_FROM_EMAIL?.trim() || "Vault Financial Services <onboarding@resend.dev>";
+    process.env.RESEND_FROM_EMAIL?.trim() ||
+    "Vault Financial Services <onboarding@resend.dev>";
   try {
     const res = await fetch("https://api.resend.com/emails", {
       method: "POST",
@@ -46,7 +47,6 @@ async function maybeSlack(text: string): Promise<boolean> {
   }
 }
 
-/** Durable in-app notification (+ optional Resend/Slack when secrets exist). */
 export async function createNotification(input: NotifyInput): Promise<string | null> {
   if (!hasServiceRole()) return null;
   try {
@@ -68,7 +68,11 @@ export async function createNotification(input: NotifyInput): Promise<string | n
       return null;
     }
     if (input.email) void maybeSendEmail(input.email, input.title, input.body);
-    if (input.kind === "application_submitted" || input.kind === "info_requested") {
+    if (
+      input.kind === "application_submitted" ||
+      input.kind === "info_requested" ||
+      input.kind === "broker_referral"
+    ) {
       void maybeSlack(`${input.title}\n${input.body}`);
     }
     return data?.id ? String(data.id) : null;
@@ -143,7 +147,12 @@ export async function notifyInfoRequested(opts: {
   if (hasServiceRole()) {
     try {
       const admin = createAdminClient();
-      const { data: vault } = await admin.from("users").select("id").eq("role", "vault").limit(1).maybeSingle();
+      const { data: vault } = await admin
+        .from("users")
+        .select("id")
+        .eq("role", "vault")
+        .limit(1)
+        .maybeSingle();
       const senderId = vault?.id ? String(vault.id) : opts.borrowerId;
       await admin.from("messages").insert({
         application_id: opts.applicationId,
@@ -155,4 +164,64 @@ export async function notifyInfoRequested(opts: {
       /* non-blocking */
     }
   }
+}
+
+async function borrowerEmailFor(borrowerId: string): Promise<string | null> {
+  if (!hasServiceRole()) return null;
+  try {
+    const admin = createAdminClient();
+    const { data } = await admin.from("users").select("email").eq("id", borrowerId).maybeSingle();
+    return data?.email ? String(data.email) : null;
+  } catch {
+    return null;
+  }
+}
+
+export async function notifyLifecycleEvent(opts: {
+  borrowerId: string;
+  applicationId: string;
+  referenceCode: string;
+  kind: string;
+  title: string;
+  body: string;
+  alsoNotifyVault?: boolean;
+  vaultTitle?: string;
+  vaultBody?: string;
+}) {
+  const email = await borrowerEmailFor(opts.borrowerId);
+  await createNotification({
+    userId: opts.borrowerId,
+    applicationId: opts.applicationId,
+    kind: opts.kind,
+    title: opts.title,
+    body: opts.body,
+    href: `/portal/borrower/applications/${opts.applicationId}`,
+    email,
+  });
+  if (opts.alsoNotifyVault) {
+    await notifyVaultStaff({
+      applicationId: opts.applicationId,
+      kind: opts.kind,
+      title: opts.vaultTitle ?? opts.title,
+      body: opts.vaultBody ?? opts.body,
+      href: `/portal/vault/applications/${opts.applicationId}`,
+    });
+  }
+}
+
+export async function notifyBrokerReferral(opts: {
+  firmName: string;
+  contactName: string;
+  email: string;
+  referralId: string;
+}) {
+  await notifyVaultStaff({
+    kind: "broker_referral",
+    title: `Broker referral — ${opts.firmName}`,
+    body: `${opts.contactName} (${opts.email}) submitted a broker referral.`,
+    href: "/portal/vault/reporting",
+  });
+  void maybeSlack(
+    `Broker referral from ${opts.firmName} — ${opts.contactName} <${opts.email}> (${opts.referralId})`,
+  );
 }

@@ -3,6 +3,7 @@ import { displayName, getPackageCompleteness } from "@/lib/apply/package";
 import type {
   AttributionSourceId,
   Condition,
+  DrawSchedule,
   Document,
   LoanApplication,
   LoanType,
@@ -11,6 +12,7 @@ import type {
 } from "@/lib/types/database";
 import {
   conditions,
+  drawSchedules,
   documents,
   getSession,
   loanApplications,
@@ -66,6 +68,7 @@ type PersistedBundle = {
   statusEvents: StatusEvent[];
   documents: Document[];
   conditions: Condition[];
+  drawSchedules: DrawSchedule[];
 };
 
 let hydrated = false;
@@ -117,6 +120,7 @@ export function persistMockState() {
     statusEvents: [...statusEvents],
     documents: [...documents],
     conditions: [...conditions],
+    drawSchedules: [...drawSchedules],
   };
   try {
     localStorage.setItem(MOCK_APPLICATIONS_STORAGE_KEY, JSON.stringify(bundle));
@@ -149,6 +153,7 @@ export function hydrateMockApplicationsFromStorage() {
   upsertById(statusEvents, bundle.statusEvents ?? []);
   upsertById(documents, bundle.documents ?? []);
   upsertById(conditions, bundle.conditions ?? []);
+  upsertById(drawSchedules, bundle.drawSchedules ?? []);
 }
 
 function nextReferenceCode(): string {
@@ -374,4 +379,15 @@ export function updateApplicationPackage(
 
   writePersisted();
   return app;
+}
+
+
+export function getDrawsForApplication(applicationId: string): DrawSchedule[] {
+  return drawSchedules
+    .filter((d) => d.application_id === applicationId)
+    .sort((a, b) => a.sort_order - b.sort_order || a.created_at.localeCompare(b.created_at));
+}
+
+export function getMockDraws(applicationId: string): DrawSchedule[] {
+  return getDrawsForApplication(applicationId);
 }

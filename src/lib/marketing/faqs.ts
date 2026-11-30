@@ -58,7 +58,7 @@ export const homepageFaqs: FaqItem[] = [
   {
     question: "Can I work with a broker or correspondent?",
     answer:
-      "Yes. Files can be originated through approved referral channels. Role-based portal access keeps borrower, broker, and internal staff on the same file trail with audited status history.",
+      "Yes. Use the Broker referrals page to introduce a deal, then send the borrower to Apply. Role-based portal access keeps borrower, broker attribution, and internal staff on the same file trail with audited status history.",
   },
   {
     question: "How do I contact Vault before applying?",

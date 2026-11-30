@@ -215,6 +215,13 @@ export function LoginForm() {
         <Button type="submit" shine disabled={submitting}>
           {submitting ? "Working…" : mode === "magic" ? "Email magic link" : "Sign in"}
         </Button>
+        {mode === "password" ? (
+          <p className="text-center text-[0.875rem] text-steel">
+            <a href="/forgot-password" className="font-medium text-green hover:text-green-hover">
+              Forgot password?
+            </a>
+          </p>
+        ) : null}
         <Button href="/apply" variant="secondary">
           Apply Now
         </Button>

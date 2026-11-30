@@ -1,5 +1,5 @@
 import { NextResponse } from "next/server";
-import { mapApplication, mapCondition, mapDocument, mapStatusEvent, mapUser } from "@/lib/data/mappers";
+import { mapApplication, mapCondition, mapDocument, mapDrawSchedule, mapStatusEvent, mapUser } from "@/lib/data/mappers";
 import { getServerAppSession } from "@/lib/data/session-server";
 import { createClient } from "@/lib/supabase/server";
 import { isSupabaseConfigured } from "@/lib/supabase/env";
@@ -15,10 +15,11 @@ export async function GET(_request: Request, { params }: Params) {
   if (error) return NextResponse.json({ error: error.message }, { status: 500 });
   if (!app) return NextResponse.json({ error: "Not found" }, { status: 404 });
   const application = mapApplication(app as Record<string, unknown>);
-  const [{ data: events }, { data: documents }, { data: conditions }, { data: borrower }] = await Promise.all([
+  const [{ data: events }, { data: documents }, { data: conditions }, { data: draws }, { data: borrower }] = await Promise.all([
     supabase.from("status_events").select("*").eq("application_id", id).order("created_at", { ascending: true }),
     supabase.from("documents").select("*").eq("application_id", id).order("created_at", { ascending: false }),
     supabase.from("conditions").select("*").eq("application_id", id).order("created_at", { ascending: true }),
+    supabase.from("draw_schedules").select("*").eq("application_id", id).order("sort_order", { ascending: true }),
     supabase.from("users").select("*").eq("id", application.borrower_id).maybeSingle(),
   ]);
   return NextResponse.json({
@@ -26,6 +27,7 @@ export async function GET(_request: Request, { params }: Params) {
     events: (events ?? []).map(r => mapStatusEvent(r as Record<string, unknown>)),
     documents: (documents ?? []).map(r => mapDocument(r as Record<string, unknown>)),
     conditions: (conditions ?? []).map(r => mapCondition(r as Record<string, unknown>)),
+    draws: (draws ?? []).map(r => mapDrawSchedule(r as Record<string, unknown>)),
     borrower: borrower ? mapUser(borrower as Record<string, unknown>) : null,
   });
 }

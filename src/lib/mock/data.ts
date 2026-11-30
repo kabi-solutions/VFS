@@ -2,6 +2,7 @@ import type {
   AttributionSourceId,
   Condition,
   Document,
+  DrawSchedule,
   LoanApplication,
   Message,
   Organization,
@@ -726,6 +727,9 @@ export const documents: Document[] = [
 
 /** Seed starts empty; lender actions create conditions in demo. */
 export const conditions: Condition[] = [];
+
+/** Seed starts empty; ops/borrower seed draws on rehab files. */
+export const drawSchedules: DrawSchedule[] = [];
 
 /** Optional message thread seed — unused by workspace yet. */
 export const messages: Message[] = [];

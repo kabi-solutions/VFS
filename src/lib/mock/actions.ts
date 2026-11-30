@@ -2,6 +2,9 @@ import type {
   ApplicationStatus,
   Condition,
   Document,
+  DrawSchedule,
+  DrawStatus,
+  ConditionStatus,
   DocumentStatus,
   LoanApplication,
   UserRole,
@@ -16,6 +19,7 @@ import {
 import {
   conditions,
   documents,
+  drawSchedules,
   getSession,
   loanApplications,
   organizations,
@@ -321,4 +325,70 @@ export function listProcessorUsers() {
 
 export function listOrgsByType(orgType: "lender" | "escrow" | "processor") {
   return organizations.filter((o) => o.org_type === orgType && o.status === "active");
+}
+
+
+export function updateCondition(appId: string, conditionId: string, status: ConditionStatus) {
+  const app = requireApp(appId);
+  const cond = conditions.find((c) => c.id === conditionId && c.application_id === appId);
+  if (!cond) throw new Error(`Condition not found: ${conditionId}`);
+  const stamp = nowIso();
+  cond.status = status;
+  cond.satisfied_at = status === "satisfied" || status === "waived" ? stamp : null;
+  app.updated_at = stamp;
+  persistMockState();
+  return cond;
+}
+
+export function seedDraws(appId: string) {
+  const app = requireApp(appId);
+  const existing = drawSchedules.filter((d) => d.application_id === appId);
+  if (existing.length) return existing.sort((a, b) => a.sort_order - b.sort_order);
+  const weights = [0.25, 0.35, 0.25, 0.15];
+  const labels = [
+    "Draw 1 — Mobilization / start",
+    "Draw 2 — Mid-progress",
+    "Draw 3 — Substantial completion",
+    "Draw 4 — Final / retainage",
+  ];
+  const session = getSession();
+  const stamp = nowIso();
+  const created: DrawSchedule[] = labels.map((label, i) => ({
+    id: uid("draw"),
+    application_id: app.id,
+    label,
+    amount: Math.round((app.loan_amount || 0) * weights[i]),
+    sort_order: i,
+    status: "scheduled",
+    note: null,
+    requested_at: null,
+    decided_at: null,
+    created_by: session.user.id,
+    decided_by: null,
+    created_at: stamp,
+    updated_at: stamp,
+  }));
+  drawSchedules.push(...created);
+  app.updated_at = stamp;
+  persistMockState();
+  return created;
+}
+
+export function updateDraw(appId: string, drawId: string, status: DrawStatus, note?: string) {
+  const app = requireApp(appId);
+  const draw = drawSchedules.find((d) => d.id === drawId && d.application_id === appId);
+  if (!draw) throw new Error(`Draw not found: ${drawId}`);
+  const session = getSession();
+  const stamp = nowIso();
+  draw.status = status;
+  draw.note = note?.trim() || null;
+  draw.updated_at = stamp;
+  if (status === "requested") draw.requested_at = stamp;
+  if (status === "approved" || status === "funded" || status === "rejected") {
+    draw.decided_at = stamp;
+    draw.decided_by = session.user.id;
+  }
+  app.updated_at = stamp;
+  persistMockState();
+  return draw;
 }
