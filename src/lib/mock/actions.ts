@@ -1,3 +1,9 @@
+import { feeSnapshot, getCreditCheckProvider } from "@/lib/credit-check";
+import type {
+  CreditCheck,
+  CreditCheckFeeStatus,
+  CreditCheckPath,
+} from "@/lib/credit-check/types";
 import type {
   ApplicationStatus,
   Condition,
@@ -18,6 +24,7 @@ import {
 } from "@/lib/mock/applications";
 import {
   conditions,
+  creditChecks,
   documents,
   drawSchedules,
   getSession,
@@ -391,4 +398,171 @@ export function updateDraw(appId: string, drawId: string, status: DrawStatus, no
   app.updated_at = stamp;
   persistMockState();
   return draw;
+}
+
+function requireCreditCheck(appId: string, creditCheckId: string): CreditCheck {
+  hydrateMockApplicationsFromStorage();
+  const check = creditChecks.find((c) => c.id === creditCheckId && c.application_id === appId);
+  if (!check) throw new Error(`Credit check not found: ${creditCheckId}`);
+  return check;
+}
+
+async function completeMockPull(app: LoanApplication, check: CreditCheck, path: CreditCheckPath) {
+  const session = getSession();
+  const stamp = nowIso();
+  const borrower = users.find((u) => u.id === app.borrower_id);
+  const provider = getCreditCheckProvider();
+  const result =
+    path === "provider_run"
+      ? await provider.runProviderCheck({
+          applicationId: app.id,
+          referenceCode: app.reference_code,
+          borrowerName: borrower?.full_name ?? "Borrower",
+          borrowerEmail: borrower?.email ?? null,
+          path,
+          notes: check.notes,
+        })
+      : await provider.retrieveBorrowerCheck({
+          applicationId: app.id,
+          referenceCode: app.reference_code,
+          borrowerName: borrower?.full_name ?? "Borrower",
+          borrowerEmail: borrower?.email ?? null,
+          path,
+          notes: check.notes,
+        });
+
+  const first = result.documents[0];
+  let documentId: string | null = null;
+  if (first) {
+    const doc: Document = {
+      id: uid("doc"),
+      application_id: app.id,
+      doc_type: "credit_report",
+      file_name: first.file_name,
+      storage_path: `mock/${app.id}/${first.file_name}`,
+      mime_type: first.mime_type,
+      file_size_bytes: Math.round((first.content_base64.length * 3) / 4),
+      status: "received",
+      uploaded_by: session.user.id,
+      created_at: stamp,
+      updated_at: stamp,
+    };
+    documents.push(doc);
+    documentId = doc.id;
+  }
+
+  check.status = "completed";
+  check.provider_reference = result.provider_reference;
+  check.score_summary = result.score_summary;
+  check.document_id = documentId;
+  check.completed_at = stamp;
+  check.updated_at = stamp;
+  app.updated_at = stamp;
+  persistMockState();
+  return check;
+}
+
+export function listCreditChecks(appId: string): CreditCheck[] {
+  requireApp(appId);
+  hydrateMockApplicationsFromStorage();
+  return creditChecks
+    .filter((c) => c.application_id === appId)
+    .sort((a, b) => b.created_at.localeCompare(a.created_at));
+}
+
+export async function requestCreditCheck(
+  appId: string,
+  path: CreditCheckPath,
+  notes?: string,
+): Promise<CreditCheck> {
+  const app = requireApp(appId);
+  const session = getSession();
+  const fees = feeSnapshot();
+  const stamp = nowIso();
+  const check: CreditCheck = {
+    id: uid("cc"),
+    application_id: app.id,
+    status: path === "borrower_initiated" ? "awaiting_authorization" : "requested",
+    initiation_path: path,
+    provider: getCreditCheckProvider().name,
+    provider_reference: null,
+    provider_fee_cents: fees.providerFeeCents,
+    vault_fee_cents: fees.vaultFeeCents,
+    total_fee_cents: fees.totalFeeCents,
+    fee_status: "due",
+    score_summary: null,
+    document_id: null,
+    requested_by: session.user.id,
+    authorized_by: null,
+    authorized_at: null,
+    completed_at: null,
+    notes: notes?.trim() || null,
+    created_at: stamp,
+    updated_at: stamp,
+  };
+  creditChecks.unshift(check);
+  app.updated_at = stamp;
+  persistMockState();
+  return check;
+}
+
+export async function completeProviderCreditCheck(
+  appId: string,
+  creditCheckId: string,
+): Promise<CreditCheck> {
+  const app = requireApp(appId);
+  const check = requireCreditCheck(appId, creditCheckId);
+  if (check.initiation_path !== "provider_run") {
+    throw new Error("Not a provider-run check.");
+  }
+  if (check.status === "completed") return check;
+  check.status = "in_progress";
+  check.updated_at = nowIso();
+  return completeMockPull(app, check, "provider_run");
+}
+
+export async function authorizeAndStartCreditCheck(
+  appId: string,
+  creditCheckId: string,
+  notes?: string,
+): Promise<CreditCheck> {
+  const app = requireApp(appId);
+  const check = requireCreditCheck(appId, creditCheckId);
+  if (check.initiation_path !== "borrower_initiated") {
+    throw new Error("Not a borrower-initiated check.");
+  }
+  if (check.status === "completed") return check;
+  const session = getSession();
+  const stamp = nowIso();
+  check.status = "in_progress";
+  check.authorized_by = session.user.id;
+  check.authorized_at = stamp;
+  if (notes?.trim()) check.notes = notes.trim();
+  check.updated_at = stamp;
+  return completeMockPull(app, check, "borrower_initiated");
+}
+
+export function setCreditCheckFeeStatus(
+  appId: string,
+  creditCheckId: string,
+  feeStatus: CreditCheckFeeStatus,
+): CreditCheck {
+  const app = requireApp(appId);
+  const check = requireCreditCheck(appId, creditCheckId);
+  check.fee_status = feeStatus;
+  check.updated_at = nowIso();
+  app.updated_at = check.updated_at;
+  persistMockState();
+  return check;
+}
+
+export function cancelCreditCheck(appId: string, creditCheckId: string): CreditCheck {
+  const app = requireApp(appId);
+  const check = requireCreditCheck(appId, creditCheckId);
+  if (check.status === "completed") throw new Error("Completed checks cannot be cancelled.");
+  check.status = "cancelled";
+  check.updated_at = nowIso();
+  app.updated_at = check.updated_at;
+  persistMockState();
+  return check;
 }

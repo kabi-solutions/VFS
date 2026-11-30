@@ -954,6 +954,16 @@ export function getPackageCompleteness(
       label: "Lease agreement(s)",
       needed: sp.occupancy === "leased",
     },
+    /**
+     * Soft-required once credit authorization is on the package — diligence may
+     * satisfy via portal Credit check (provider or borrower path) attaching
+     * doc_type credit_report. Not a day-one Apply hard requirement.
+     */
+    {
+      id: "credit_report",
+      label: "Credit report (ordered when diligence requires)",
+      needed: pkg.credit_authorization_acknowledged,
+    },
   ];
   for (const doc of coreDocs) {
     if (doc.needed && !docTypes.includes(doc.id)) {

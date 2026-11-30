@@ -1,18 +1,29 @@
+import type {
+  CreditCheck,
+  CreditCheckFeeStatus,
+  CreditCheckPath,
+} from "@/lib/credit-check/types";
 import {
   assignEscrow as mockAssignEscrow,
   assignLender as mockAssignLender,
   assignProcessor as mockAssignProcessor,
+  authorizeAndStartCreditCheck as mockAuthorizeCredit,
+  cancelCreditCheck as mockCancelCredit,
   clearToClose as mockClearToClose,
+  completeProviderCreditCheck as mockCompleteProviderCredit,
   denyApplication as mockDeny,
   generateLoi as mockGenerateLoi,
   issueConditions as mockIssueConditions,
+  listCreditChecks as mockListCreditChecks,
   markClosingPrep as mockClosingPrep,
   markDocumentStatus as mockMarkDoc,
   markFunded as mockFunded,
   markSigningFunding as mockSigning,
+  requestCreditCheck as mockRequestCredit,
   requestInfo as mockRequestInfo,
   resolveInfoRequest as mockResolveInfo,
   seedDraws as mockSeedDraws,
+  setCreditCheckFeeStatus as mockSetCreditFee,
   startInitialReview as mockStartReview,
   submitPackageToLender as mockSubmitPackage,
   transitionStatus as mockTransition,
@@ -141,4 +152,79 @@ export async function updateDraw(appId: string, drawId: string, status: DrawStat
   if (!isSupabaseConfigured()) return mockUpdateDraw(appId, drawId, status, note);
   const { draw } = await postAction(appId, { action: "update_draw", drawId, status, note });
   return draw;
+}
+
+async function postCreditCheck(appId: string, body: Record<string, unknown>) {
+  const res = await fetch(`/api/portal/applications/${appId}/credit-checks`, {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+  });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(json.error || "Credit check action failed");
+  return json;
+}
+
+export async function listCreditChecks(appId: string): Promise<CreditCheck[]> {
+  if (!isSupabaseConfigured()) return mockListCreditChecks(appId);
+  const res = await fetch(`/api/portal/applications/${appId}/credit-checks`, { cache: "no-store" });
+  const json = await res.json().catch(() => ({}));
+  if (!res.ok) throw new Error(json.error || "Failed to load credit checks");
+  return (json.credit_checks ?? []) as CreditCheck[];
+}
+
+export async function requestCreditCheck(
+  appId: string,
+  path: CreditCheckPath,
+  notes?: string,
+): Promise<CreditCheck> {
+  if (!isSupabaseConfigured()) return mockRequestCredit(appId, path, notes);
+  const { credit_check } = await postCreditCheck(appId, { action: "request", path, notes });
+  return credit_check as CreditCheck;
+}
+
+export async function completeProviderCreditCheck(
+  appId: string,
+  creditCheckId: string,
+): Promise<CreditCheck> {
+  if (!isSupabaseConfigured()) return mockCompleteProviderCredit(appId, creditCheckId);
+  const { credit_check } = await postCreditCheck(appId, {
+    action: "complete_provider_run",
+    creditCheckId,
+  });
+  return credit_check as CreditCheck;
+}
+
+export async function authorizeAndStartCreditCheck(
+  appId: string,
+  creditCheckId: string,
+  notes?: string,
+): Promise<CreditCheck> {
+  if (!isSupabaseConfigured()) return mockAuthorizeCredit(appId, creditCheckId, notes);
+  const { credit_check } = await postCreditCheck(appId, {
+    action: "authorize_and_start",
+    creditCheckId,
+    notes,
+  });
+  return credit_check as CreditCheck;
+}
+
+export async function setCreditCheckFeeStatus(
+  appId: string,
+  creditCheckId: string,
+  feeStatus: CreditCheckFeeStatus,
+): Promise<CreditCheck> {
+  if (!isSupabaseConfigured()) return mockSetCreditFee(appId, creditCheckId, feeStatus);
+  const { credit_check } = await postCreditCheck(appId, {
+    action: "set_fee_status",
+    creditCheckId,
+    feeStatus,
+  });
+  return credit_check as CreditCheck;
+}
+
+export async function cancelCreditCheck(appId: string, creditCheckId: string): Promise<CreditCheck> {
+  if (!isSupabaseConfigured()) return mockCancelCredit(appId, creditCheckId);
+  const { credit_check } = await postCreditCheck(appId, { action: "cancel", creditCheckId });
+  return credit_check as CreditCheck;
 }

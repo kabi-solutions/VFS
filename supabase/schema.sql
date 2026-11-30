@@ -215,3 +215,9 @@ create index messages_application_id_idx on public.messages (application_id);
 
 -- Additive (see migrations/20261130220000_notifications.sql):
 -- public.notifications (in-app alerts; mark read via RLS update)
+
+-- Additive (see migrations/20261130230000_draws_broker_referrals.sql):
+-- public.draw_schedules, public.broker_referrals
+
+-- Additive (see migrations/20261130240000_credit_checks.sql):
+-- public.credit_checks (provider/borrower paths, fee ledger, score summary)

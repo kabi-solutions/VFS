@@ -1,3 +1,4 @@
+import type { CreditCheck } from "@/lib/credit-check/types";
 import type {
   AttributionSourceId,
   Condition,
@@ -730,6 +731,9 @@ export const conditions: Condition[] = [];
 
 /** Seed starts empty; ops/borrower seed draws on rehab files. */
 export const drawSchedules: DrawSchedule[] = [];
+
+/** Seed starts empty; ops request credit checks when diligence needs them. */
+export const creditChecks: CreditCheck[] = [];
 
 /** Optional message thread seed — unused by workspace yet. */
 export const messages: Message[] = [];

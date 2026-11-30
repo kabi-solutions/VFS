@@ -110,17 +110,19 @@ export async function getApplicationDetail(id: string): Promise<{
   documents: Document[];
   conditions: Condition[];
   draws: DrawSchedule[];
+  creditChecks: import("@/lib/credit-check/types").CreditCheck[];
   borrower: User | null;
 }> {
   if (!usesSupabaseData()) {
     const application = getMockApplicationById(id) ?? null;
-    const { getMockDraws } = await import("@/lib/mock/applications");
+    const { getMockDraws, getMockCreditChecks } = await import("@/lib/mock/applications");
     return {
       application,
       events: application ? getMockStatusEvents(id) : [],
       documents: application ? getMockDocuments(id) : [],
       conditions: application ? getMockConditions(id) : [],
       draws: application ? getMockDraws(id) : [],
+      creditChecks: application ? getMockCreditChecks(id) : [],
       borrower: application ? getMockUserById(application.borrower_id) ?? null : null,
     };
   }
@@ -128,20 +130,21 @@ export async function getApplicationDetail(id: string): Promise<{
   if (!res.ok) {
     if (res.status === 401 || res.status === 404) {
       const application = res.status === 404 ? null : getMockApplicationById(id) ?? null;
-      const { getMockDraws } = await import("@/lib/mock/applications");
+      const { getMockDraws, getMockCreditChecks } = await import("@/lib/mock/applications");
       return {
         application,
         events: application ? getMockStatusEvents(id) : [],
         documents: application ? getMockDocuments(id) : [],
         conditions: application ? getMockConditions(id) : [],
         draws: application ? getMockDraws(id) : [],
+        creditChecks: application ? getMockCreditChecks(id) : [],
         borrower: application ? getMockUserById(application.borrower_id) ?? null : null,
       };
     }
     throw new Error("Failed to load application");
   }
   const json = await res.json();
-  return { draws: [], ...json };
+  return { draws: [], creditChecks: [], ...json };
 }
 
 export async function updateApplicationPackage(

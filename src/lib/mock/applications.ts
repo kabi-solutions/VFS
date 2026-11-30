@@ -1,5 +1,6 @@
 import type { ApplicationPackage } from "@/lib/apply/package";
 import { displayName, getPackageCompleteness } from "@/lib/apply/package";
+import type { CreditCheck } from "@/lib/credit-check/types";
 import type {
   AttributionSourceId,
   Condition,
@@ -12,6 +13,7 @@ import type {
 } from "@/lib/types/database";
 import {
   conditions,
+  creditChecks,
   drawSchedules,
   documents,
   getSession,
@@ -69,6 +71,7 @@ type PersistedBundle = {
   documents: Document[];
   conditions: Condition[];
   drawSchedules: DrawSchedule[];
+  creditChecks: CreditCheck[];
 };
 
 let hydrated = false;
@@ -121,6 +124,7 @@ export function persistMockState() {
     documents: [...documents],
     conditions: [...conditions],
     drawSchedules: [...drawSchedules],
+    creditChecks: [...creditChecks],
   };
   try {
     localStorage.setItem(MOCK_APPLICATIONS_STORAGE_KEY, JSON.stringify(bundle));
@@ -154,6 +158,7 @@ export function hydrateMockApplicationsFromStorage() {
   upsertById(documents, bundle.documents ?? []);
   upsertById(conditions, bundle.conditions ?? []);
   upsertById(drawSchedules, bundle.drawSchedules ?? []);
+  upsertById(creditChecks, bundle.creditChecks ?? []);
 }
 
 function nextReferenceCode(): string {
@@ -390,4 +395,11 @@ export function getDrawsForApplication(applicationId: string): DrawSchedule[] {
 
 export function getMockDraws(applicationId: string): DrawSchedule[] {
   return getDrawsForApplication(applicationId);
+}
+
+export function getMockCreditChecks(applicationId: string): CreditCheck[] {
+  hydrateMockApplicationsFromStorage();
+  return creditChecks
+    .filter((c) => c.application_id === applicationId)
+    .sort((a, b) => b.created_at.localeCompare(a.created_at));
 }

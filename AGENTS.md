@@ -7,3 +7,10 @@ This version has breaking changes — APIs, conventions, and file structure may 
 This block is written and re-added by `next dev` — verify at `node_modules/next/dist/server/lib/generate-agent-files.js`. Removing it from a diff only re-creates the uncommitted change; committing it with your work keeps the tree clean.
 
 <!-- END:nextjs-agent-rules -->
+
+## VFS product workflows (keep current)
+
+- **Source of truth:** [`docs/workflows-guide.md`](docs/workflows-guide.md) — all role workflows, gates, auth, algorithms, credit-check fees.
+- When you change Apply → portal gates, role actions, notifications, draws, LOI, screener/calculators, broker referral, or credit checks, **update that guide** in the same change.
+- If the client-facing presentation of those flows changes, also refresh the workflows Cursor Canvas overview.
+- Do not invent hard credit-score cutoffs on marketing pages.

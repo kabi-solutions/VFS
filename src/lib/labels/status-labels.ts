@@ -79,5 +79,6 @@ export const docTypeLabels: Record<string, string> = {
   sreo_schedule: "SREO schedule upload",
   track_record_schedule: "Track record upload",
   loi: "Letter of intent",
+  credit_report: "Credit report",
   other: "Other",
 };

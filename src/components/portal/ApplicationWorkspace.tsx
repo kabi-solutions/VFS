@@ -39,8 +39,10 @@ import {
   docTypeLabels,
   loanTypeLabels,
 } from "@/lib/labels/status-labels";
+import { CreditCheckPanel } from "@/components/portal/CreditCheckPanel";
 import { PackageCompletenessPanel } from "@/components/portal/PackageCompletenessPanel";
 import { PackageContinuationForm } from "@/components/portal/PackageContinuationForm";
+import type { CreditCheck } from "@/lib/credit-check/types";
 import type {
   ApplicationStatus,
   Condition,
@@ -94,6 +96,7 @@ const pipelineHref: Record<UserRole, string> = {
 const SAMPLE_CONDITIONS = [
   "Updated title commitment with Vesting Schedule A",
   "Evidence of hazard insurance naming lender as mortgagee",
+  "Current credit report on file",
   "Final construction draw schedule signed by borrower",
 ];
 
@@ -108,6 +111,7 @@ export function ApplicationWorkspace({ role }: { role: WorkspaceRole }) {
   const [docs, setDocs] = useState<Document[]>([]);
   const [conds, setConds] = useState<Condition[]>([]);
   const [draws, setDraws] = useState<DrawSchedule[]>([]);
+  const [creditChecks, setCreditChecks] = useState<CreditCheck[]>([]);
   const [borrower, setBorrower] = useState<User | null>(null);
   const [processors, setProcessors] = useState<User[]>([]);
   const [lenderOrgs, setLenderOrgs] = useState<Organization[]>([]);
@@ -127,6 +131,7 @@ export function ApplicationWorkspace({ role }: { role: WorkspaceRole }) {
     setDocs(detail.documents);
     setConds(detail.conditions);
     setDraws(detail.draws ?? []);
+    setCreditChecks(detail.creditChecks ?? []);
     setBorrower(detail.borrower);
     if (!detail.application) return;
 
@@ -396,6 +401,23 @@ export function ApplicationWorkspace({ role }: { role: WorkspaceRole }) {
           </ul>
         )}
       </section>
+
+      {role !== "escrow" ? (
+        <CreditCheckPanel
+          applicationId={app.id}
+          role={role}
+          checks={creditChecks}
+          onChanged={refresh}
+          onMessage={(m) => {
+            setError(null);
+            setMessage(m);
+          }}
+          onError={(m) => {
+            setMessage(null);
+            setError(m);
+          }}
+        />
+      ) : null}
 
       <section className="mt-12">
         <h2 className="text-[1.125rem] font-semibold tracking-[-0.02em] text-ink">Conditions</h2>
