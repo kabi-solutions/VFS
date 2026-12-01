@@ -4,8 +4,8 @@ import {
   FinalCta,
   PageHero,
   RelatedLinks,
-  Section,
   SoftStage,
+  VisualSplit,
 } from "@/components/marketing/page";
 import { images } from "@/lib/marketing/images";
 
@@ -27,43 +27,50 @@ export default function ContactPage() {
         image={images.plans}
       />
 
-      <Section tone="paper">
-        <div className="grid items-start gap-10 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)] lg:gap-14">
+      <VisualSplit
+        title="How to reach us"
+        body="Use the form for general inquiries. Borrowers with a live file should prefer the portal once Apply creates access. Capital partners should use Partner Application for diligence intake."
+        image={images.meeting}
+        tone="paper"
+        greenAccent="edge"
+      >
+        <dl className="space-y-4 border-t border-line pt-6 text-[0.9375rem]">
           <div>
-            <h2 className="headline-lg max-w-[12ch] text-balance text-ink">How to reach us</h2>
-            <p className="mt-5 text-[1.125rem] leading-relaxed text-steel">
-              Use the form for general inquiries. Borrowers with a live file should prefer the portal
-              once Apply creates access. Capital partners should use Partner Application for diligence
-              intake.
-            </p>
-            <dl className="mt-8 space-y-4 border-t border-line pt-6 text-[0.9375rem]">
-              <div>
-                <dt className="font-medium text-charcoal">Headquarters</dt>
-                <dd className="mt-1 text-steel">Las Vegas, Nevada · Southern Nevada</dd>
-              </div>
-              <div>
-                <dt className="font-medium text-charcoal">Inquiries</dt>
-                <dd className="mt-1 text-steel">
-                  Use the form on this page — we route borrower, partnership, media, and recruiting
-                  messages from one intake.
-                </dd>
-              </div>
-              <div>
-                <dt className="font-medium text-charcoal">Diligence pack</dt>
-                <dd className="mt-1 text-steel">
-                  Request licensing or security questionnaires through this form or Partner
-                  Application — we do not publish license IDs on marketing pages.
-                </dd>
-              </div>
-              <div>
-                <dt className="font-medium text-charcoal">Hours</dt>
-                <dd className="mt-1 text-steel">Weekdays · business hours Pacific</dd>
-              </div>
-            </dl>
+            <dt className="font-medium text-charcoal">Headquarters</dt>
+            <dd className="mt-1 text-steel">Las Vegas, Nevada · Southern Nevada</dd>
           </div>
-          <ContactForm />
+          <div>
+            <dt className="font-medium text-charcoal">Inquiries</dt>
+            <dd className="mt-1 text-steel">
+              Use the form on this page — we route borrower, partnership, media, and recruiting
+              messages from one intake.
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-charcoal">Diligence pack</dt>
+            <dd className="mt-1 text-steel">
+              Request licensing or security questionnaires through this form or Partner Application —
+              we do not publish license IDs on marketing pages.
+            </dd>
+          </div>
+          <div>
+            <dt className="font-medium text-charcoal">Hours</dt>
+            <dd className="mt-1 text-steel">Weekdays · business hours Pacific</dd>
+          </div>
+        </dl>
+      </VisualSplit>
+
+      <SoftStage src={images.plans.src}>
+        <div className="mx-auto max-w-[720px]">
+          <div className="mb-8 text-center">
+            <h2 className="headline-lg text-balance text-ink">Send a message</h2>
+            <p className="body-lg mt-4">We route every inquiry from one intake.</p>
+          </div>
+          <div className="rounded-[2rem] bg-white/95 px-6 py-8 shadow-[0_20px_60px_rgba(0,0,0,0.06)] sm:px-8">
+            <ContactForm />
+          </div>
         </div>
-      </Section>
+      </SoftStage>
 
       <SoftStage src={images.capital.src}>
         <div className="mx-auto max-w-[34rem] text-center">
@@ -75,7 +82,7 @@ export default function ContactPage() {
         </div>
       </SoftStage>
 
-      <Section>
+      <SoftStage src={images.atrium.src}>
         <RelatedLinks
           title="Related"
           links={[
@@ -101,7 +108,7 @@ export default function ContactPage() {
             },
           ]}
         />
-      </Section>
+      </SoftStage>
 
       <FinalCta
         imageSrc={images.funded.src}

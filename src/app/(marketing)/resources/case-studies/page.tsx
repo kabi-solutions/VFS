@@ -1,5 +1,5 @@
 import type { Metadata } from "next";
-import { FinalCta, PageHero, Section, SoftStage } from "@/components/marketing/page";
+import { FinalCta, PageHero, SoftStage, VisualSplit } from "@/components/marketing/page";
 import { RecentFiles } from "@/components/marketing/RecentFiles";
 import { CTA_PRIMARY, CTA_SECONDARY } from "@/lib/config/ctas";
 import { recentFiles } from "@/lib/config/proof";
@@ -23,13 +23,19 @@ export default function CaseStudiesPage() {
         image={images.funded}
       />
 
-      <Section>
+      <VisualSplit
+        title="Empty-honest until Vault publishes"
+        body="We only list anonymized deal shapes Vault has approved. No invented metrics or names fill the gap."
+        image={images.funded}
+        tone="paper"
+        greenAccent="edge"
+      >
         {recentFiles.length === 0 ? (
-          <div className="mx-auto max-w-[40rem] rounded-[2rem] bg-paper px-8 py-10 text-center ring-1 ring-black/[0.04]">
-            <h2 className="text-[1.25rem] font-semibold tracking-[-0.02em] text-ink">
+          <div className="rounded-[1.5rem] bg-white px-6 py-7 ring-1 ring-black/[0.04]">
+            <h3 className="text-[1.125rem] font-semibold tracking-[-0.02em] text-ink">
               No published case studies yet
-            </h2>
-            <p className="mt-4 text-[1.0625rem] leading-relaxed text-steel">
+            </h3>
+            <p className="mt-3 text-[1.0625rem] leading-relaxed text-steel">
               TODO (Vault): Add approved, anonymized recent files to{" "}
               <code className="text-[0.875rem]">src/lib/config/proof.ts</code>. We will not seed
               fabricated examples.
@@ -38,7 +44,7 @@ export default function CaseStudiesPage() {
         ) : (
           <RecentFiles />
         )}
-      </Section>
+      </VisualSplit>
 
       <SoftStage src={images.capital.src}>
         <div className="mx-auto max-w-[40rem] text-center">

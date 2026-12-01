@@ -3,9 +3,10 @@ import Link from "next/link";
 import { LoginForm } from "@/components/marketing/LoginForm";
 import {
   CheckList,
+  FinalCta,
   PageHero,
-  Section,
   SoftStage,
+  VisualSplit,
 } from "@/components/marketing/page";
 import { images } from "@/lib/marketing/images";
 
@@ -27,9 +28,11 @@ export default function LoginPage() {
         secondaryCta={{ href: "/contact", label: "Contact Vault" }}
       />
 
-      <Section tone="paper">
+      <SoftStage src={images.plans.src}>
         <div className="mx-auto max-w-[28rem]">
-          <LoginForm />
+          <div className="rounded-[2rem] bg-white/95 px-6 py-8 shadow-[0_20px_60px_rgba(0,0,0,0.06)] sm:px-8">
+            <LoginForm />
+          </div>
         </div>
         <p className="mx-auto mt-10 max-w-[36rem] text-center text-[0.9375rem] text-steel">
           New to Vault?{" "}
@@ -38,48 +41,41 @@ export default function LoginPage() {
           </Link>{" "}
           creates your Vector by Vault account and file record.
         </p>
-      </Section>
+      </SoftStage>
 
-      <Section>
-        <div className="grid gap-12 lg:grid-cols-2 lg:gap-16">
-          <div>
-            <h2 className="headline-lg max-w-[14ch] text-balance">Who logs in</h2>
-            <p className="body-lg mt-5">
-              Borrowers use email + password after Apply. Brokers use role-scoped access once their
-              organizations are activated.
-            </p>
-            <div className="mt-6">
-              <CheckList
-                items={[
-                  "Borrowers — applications, documents, info requests, and status after Apply",
-                  "Brokers / correspondents — files originated through approved referral channels",
-                  "Vault operators, processors, and escrow — internal roles for diligence and closing",
-                ]}
-              />
-            </div>
-          </div>
-          <div>
-            <h2 className="headline-lg max-w-[14ch] text-balance">Security note</h2>
-            <p className="body-lg mt-5">
-              Do not share credentials. Vault will never ask for your password by email. Use Client
-              Login with the portal password shown after Apply (or the one you chose during Apply).
-              Lost it? Use Forgot password on the login form.
-            </p>
-            <p className="mt-6 text-[0.9375rem] leading-relaxed text-steel">
-              Read more under{" "}
-              <Link
-                href="/trust/security"
-                className="font-medium text-green hover:text-green-hover"
-              >
-                Security & Data Protection
-              </Link>
-              .
-            </p>
-          </div>
-        </div>
-      </Section>
+      <VisualSplit
+        title="Who logs in"
+        body="Borrowers use email + password after Apply. Brokers use role-scoped access once their organizations are activated."
+        image={images.documents}
+        tone="paper"
+        greenAccent="edge"
+      >
+        <CheckList
+          items={[
+            "Borrowers — applications, documents, info requests, and status after Apply",
+            "Brokers / correspondents — files originated through approved referral channels",
+            "Vault operators, processors, and escrow — internal roles for diligence and closing",
+          ]}
+        />
+      </VisualSplit>
 
-      <SoftStage src={images.plans.src}>
+      <VisualSplit
+        title="Security note"
+        body="Do not share credentials. Vault will never ask for your password by email. Use Client Login with the portal password shown after Apply (or the one you chose during Apply). Lost it? Use Forgot password on the login form."
+        image={images.meeting}
+        reverse
+        greenAccent="corner"
+      >
+        <p className="text-[0.9375rem] leading-relaxed text-steel">
+          Read more under{" "}
+          <Link href="/trust/security" className="font-medium text-green hover:text-green-hover">
+            Security & Data Protection
+          </Link>
+          .
+        </p>
+      </VisualSplit>
+
+      <SoftStage src={images.atrium.src}>
         <div className="mx-auto max-w-[40rem] text-center">
           <h2 className="headline-lg text-balance">No portal yet?</h2>
           <p className="body-lg mt-5">
@@ -96,6 +92,16 @@ export default function LoginPage() {
           </p>
         </div>
       </SoftStage>
+
+      <FinalCta
+        imageSrc={images.funded.src}
+        title="Starting a new file?"
+        description="Apply creates portal access so you can finish documents and track status."
+        primaryHref="/apply"
+        primaryLabel="Apply Now"
+        secondaryHref="/screener"
+        secondaryLabel="Check deal fit"
+      />
     </>
   );
 }

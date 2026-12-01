@@ -4,8 +4,8 @@ import {
   FinalCta,
   PageHero,
   RelatedLinks,
-  Section,
   SoftStage,
+  VisualSplit,
 } from "@/components/marketing/page";
 import { images } from "@/lib/marketing/images";
 
@@ -26,66 +26,56 @@ export default function Page() {
         secondaryCta={{ href: "/contact", label: "Contact Vault" }}
       />
 
-      <Section>
-        <div className="grid gap-12 lg:grid-cols-2 lg:gap-16">
-          <div>
-            <h2 className="headline-lg max-w-[14ch] text-balance">Access model</h2>
-            <p className="mt-5 text-[1.125rem] leading-relaxed text-steel">
-              Borrowers, Vault operators, processors, lenders, and escrow each see what their role
-              requires. Organization assignment binds users to the firms active on a file.
-            </p>
-            <div className="mt-6">
-              <CheckList
-                items={[
-                  "Borrower portal scoped to their applications",
-                  "Processor access tied to assigned processor org",
-                  "Lender visibility for capital partners on relevant files",
-                  "Escrow access for closing coordination",
-                ]}
-              />
-            </div>
-          </div>
-          <div>
-            <h2 className="headline-lg max-w-[14ch] text-balance">Audit trail</h2>
-            <p className="mt-5 text-[1.125rem] leading-relaxed text-steel">
-              Lifecycle status is not overwritten in silence. Gates, info-requested loops, and
-              funding outcomes remain on the record for operational review and partner diligence.
-            </p>
-            <div className="mt-6">
-              <CheckList
-                items={[
-                  "Published status sequence from application to funded or denied",
-                  "Info-requested tagged to the originating stage",
-                  "Timestamps on funded and denied outcomes",
-                  "Attribution retained for reporting on funded loans",
-                ]}
-              />
-            </div>
-          </div>
-        </div>
-      </Section>
+      <VisualSplit
+        title="Access model"
+        body="Borrowers, Vault operators, processors, lenders, and escrow each see what their role requires. Organization assignment binds users to the firms active on a file."
+        image={images.meeting}
+        tone="paper"
+        greenAccent="edge"
+      >
+        <CheckList
+          items={[
+            "Borrower portal scoped to their applications",
+            "Processor access tied to assigned processor org",
+            "Lender visibility for capital partners on relevant files",
+            "Escrow access for closing coordination",
+          ]}
+        />
+      </VisualSplit>
 
-      <Section tone="paper">
-        <div className="mx-auto max-w-[40rem]">
-          <h2 className="headline-lg text-balance">Data handling</h2>
-          <p className="body-lg mt-5">
-            Application, document, and contact data exist to originate and service credit files, run
-            partner diligence, and meet operational and legal obligations. Marketing pages do not
-            publish borrower documents. Formal privacy language lives under Legal when counsel
-            finalizes copy.
-          </p>
-          <div className="mt-8">
-            <CheckList
-              items={[
-                "Collect what the file needs — property, entity, identity, and strategy context",
-                "Limit portal visibility by role and organization assignment",
-                "Retain lifecycle history so status changes stay reviewable",
-                "Route security questionnaires through Contact until attestations are published",
-              ]}
-            />
-          </div>
-        </div>
-      </Section>
+      <VisualSplit
+        title="Audit trail"
+        body="Lifecycle status is not overwritten in silence. Gates, info-requested loops, and funding outcomes remain on the record for operational review and partner diligence."
+        image={images.documents}
+        reverse
+        greenAccent="corner"
+      >
+        <CheckList
+          items={[
+            "Published status sequence from application to funded or denied",
+            "Info-requested tagged to the originating stage",
+            "Timestamps on funded and denied outcomes",
+            "Attribution retained for reporting on funded loans",
+          ]}
+        />
+      </VisualSplit>
+
+      <VisualSplit
+        title="Data handling"
+        body="Application, document, and contact data exist to originate and service credit files, run partner diligence, and meet operational and legal obligations. Marketing pages do not publish borrower documents. Formal privacy language lives under Legal when counsel finalizes copy."
+        image={images.plans}
+        tone="paper"
+        greenAccent="edge"
+      >
+        <CheckList
+          items={[
+            "Collect what the file needs — property, entity, identity, and strategy context",
+            "Limit portal visibility by role and organization assignment",
+            "Retain lifecycle history so status changes stay reviewable",
+            "Route security questionnaires through Contact until attestations are published",
+          ]}
+        />
+      </VisualSplit>
 
       <SoftStage src={images.plans.src}>
         <div className="mx-auto max-w-[40rem] text-center">
@@ -98,7 +88,7 @@ export default function Page() {
         </div>
       </SoftStage>
 
-      <Section>
+      <SoftStage src={images.atrium.src}>
         <RelatedLinks
           title="Related"
           links={[
@@ -119,7 +109,7 @@ export default function Page() {
             },
           ]}
         />
-      </Section>
+      </SoftStage>
 
       <FinalCta
         imageSrc={images.funded.src}

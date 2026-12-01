@@ -4,8 +4,8 @@ import {
   FinalCta,
   PageHero,
   RelatedLinks,
-  Section,
   SoftStage,
+  VisualSplit,
 } from "@/components/marketing/page";
 import { BrandImage } from "@/components/marketing/BrandImage";
 import { images } from "@/lib/marketing/images";
@@ -28,17 +28,15 @@ export default function AboutPage() {
         image={images.capital}
       />
 
-      <Section narrow>
-        <p className="text-[0.875rem] font-semibold text-green">Institutional private lending</p>
-        <h2 className="headline-lg mt-3 max-w-[18ch] text-balance text-ink">
-          Built for the file — not the brochure.
-        </h2>
-        <div className="mt-8 space-y-5 text-[1.125rem] leading-relaxed text-steel">
-          <p>
-            Vault operates a national lending model with deep roots in Southern Nevada. We underwrite
-            investor real estate credit — private money, rehab, bridge, ground-up, and DSCR — with
-            terms evaluated deal by deal after application.
-          </p>
+      <VisualSplit
+        eyebrow="Institutional private lending"
+        title="Built for the file — not the brochure."
+        body="Vault operates a national lending model with deep roots in Southern Nevada. We underwrite investor real estate credit — private money, rehab, bridge, ground-up, and DSCR — with terms evaluated deal by deal after application."
+        image={images.atrium}
+        tone="paper"
+        greenAccent="corner"
+      >
+        <div className="space-y-4 text-[1.0625rem] leading-relaxed text-steel">
           <p>
             Borrowers open a durable portal when they apply. Documents, conditions, and status history
             stay attached to the file across the published lifecycle — from initial review through
@@ -49,7 +47,7 @@ export default function AboutPage() {
             fit is explained in plain language; specific economics follow diligence on the live file.
           </p>
         </div>
-      </Section>
+      </VisualSplit>
 
       <SoftStage src={images.plans.src}>
         <div className="mx-auto max-w-[36rem] text-center">
@@ -70,8 +68,8 @@ export default function AboutPage() {
         </div>
       </SoftStage>
 
-      <Section tone="ink">
-        <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-14">
+      <section className="bg-ink">
+        <div className="mx-auto grid max-w-[1080px] items-center gap-10 px-6 py-[var(--spacing-section)] lg:grid-cols-2 lg:gap-14 lg:px-8">
           <div>
             <p className="text-[0.875rem] font-semibold text-green">Where we lend</p>
             <h2 className="headline-lg mt-3 max-w-[16ch] text-balance text-white">
@@ -84,8 +82,8 @@ export default function AboutPage() {
           </div>
           <div className="relative aspect-[4/3] overflow-hidden rounded-[1.75rem]">
             <BrandImage
-              src={images.hero.src}
-              alt={images.hero.alt}
+              src={images.skyline.src}
+              alt={images.skyline.alt}
               greenAccent="edge"
               className="absolute inset-0"
               sizes="(max-width: 1024px) 90vw, 480px"
@@ -99,9 +97,9 @@ export default function AboutPage() {
             </div>
           </div>
         </div>
-      </Section>
+      </section>
 
-      <Section tone="paper">
+      <SoftStage src={images.greenery.src}>
         <RelatedLinks
           title="Continue exploring"
           links={[
@@ -127,7 +125,7 @@ export default function AboutPage() {
             },
           ]}
         />
-      </Section>
+      </SoftStage>
 
       <FinalCta
         imageSrc={images.funded.src}

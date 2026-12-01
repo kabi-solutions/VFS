@@ -202,102 +202,82 @@ export function HomeLowerSections({ faqs }: { faqs: FaqItem[] }) {
           </div>
 
           <div className="mt-12 grid gap-4 md:grid-cols-2">
-            <div className="rounded-[2rem] bg-white p-8 shadow-[0_16px_50px_rgba(0,0,0,0.07)] ring-1 ring-black/[0.04]">
-              <div className="flex items-start justify-between gap-4">
+            <div className="overflow-hidden rounded-[2rem] bg-white shadow-[0_16px_50px_rgba(0,0,0,0.07)] ring-1 ring-black/[0.04]">
+              <div className="relative aspect-[16/9]">
+                <Image
+                  src={images.plans.src}
+                  alt={images.plans.alt}
+                  fill
+                  className="object-cover"
+                  sizes="(max-width: 768px) 100vw, 50vw"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-ink/50 via-transparent to-transparent" />
+              </div>
+              <div className="p-8">
                 <Link
                   href="/resources"
                   className="text-[1.25rem] font-semibold tracking-[-0.02em] text-ink hover:text-green"
                 >
                   Learning resources
                 </Link>
-                <span
-                  className="flex h-10 w-10 items-center justify-center rounded-full bg-green-mist text-ink"
-                  aria-hidden
-                >
-                  <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none">
-                    <path
-                      d="M6 8h12v10H6V8Z"
-                      stroke="currentColor"
-                      strokeWidth="1.5"
-                      strokeLinejoin="round"
-                    />
-                    <path
-                      d="M9 8V6.5A1.5 1.5 0 0 1 10.5 5h3A1.5 1.5 0 0 1 15 6.5V8"
-                      stroke="currentColor"
-                      strokeWidth="1.5"
-                    />
-                  </svg>
-                </span>
+                <ul className="mt-6 space-y-3">
+                  {[
+                    { href: "/resources", label: "Learning Center / Guides" },
+                    { href: "/resources/glossary", label: "Glossary of lending terms" },
+                    { href: "/resources/tools", label: "Investor calculators" },
+                    { href: "/resources/case-studies", label: "Case studies / funded deals" },
+                  ].map((link) => (
+                    <li key={link.href}>
+                      <Link
+                        href={link.href}
+                        className="inline-flex items-center gap-2 text-[1.0625rem] text-charcoal hover:text-green"
+                      >
+                        <span aria-hidden>→</span>
+                        {link.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
               </div>
-              <ul className="mt-6 space-y-3">
-                {[
-                  { href: "/resources", label: "Learning Center / Guides" },
-                  { href: "/resources/glossary", label: "Glossary of lending terms" },
-                  { href: "/resources/tools", label: "Investor calculators" },
-                  { href: "/resources/case-studies", label: "Case studies / funded deals" },
-                ].map((link) => (
-                  <li key={link.href}>
-                    <Link
-                      href={link.href}
-                      className="inline-flex items-center gap-2 text-[1.0625rem] text-charcoal hover:text-green"
-                    >
-                      <span aria-hidden>→</span>
-                      {link.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
             </div>
 
-            <div className="rounded-[2rem] bg-white p-8 shadow-[0_16px_50px_rgba(0,0,0,0.07)] ring-1 ring-black/[0.04]">
-              <div className="flex items-start justify-between gap-4">
+            <div className="overflow-hidden rounded-[2rem] bg-white shadow-[0_16px_50px_rgba(0,0,0,0.07)] ring-1 ring-black/[0.04]">
+              <div className="relative aspect-[16/9]">
+                <Image
+                  src={images.investor.src}
+                  alt={images.investor.alt}
+                  fill
+                  className="object-cover"
+                  sizes="(max-width: 768px) 100vw, 50vw"
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-ink/50 via-transparent to-transparent" />
+              </div>
+              <div className="p-8">
                 <Link
                   href="/resources/faqs"
                   className="text-[1.25rem] font-semibold tracking-[-0.02em] text-ink hover:text-green"
                 >
                   Investor tools
                 </Link>
-                <span
-                  className="flex h-10 w-10 items-center justify-center rounded-full bg-green-soft text-green"
-                  aria-hidden
-                >
-                  <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none">
-                    <rect
-                      x="5"
-                      y="4"
-                      width="14"
-                      height="16"
-                      rx="2"
-                      stroke="currentColor"
-                      strokeWidth="1.5"
-                    />
-                    <path
-                      d="M8 9h8M8 12.5h8M8 16h5"
-                      stroke="currentColor"
-                      strokeWidth="1.5"
-                      strokeLinecap="round"
-                    />
-                  </svg>
-                </span>
+                <ul className="mt-6 space-y-3">
+                  {[
+                    { href: "/resources/faqs", label: "Expanded FAQs" },
+                    { href: CTA_PRIMARY.href, label: CTA_PRIMARY.label },
+                    { href: CTA_SECONDARY.href, label: CTA_SECONDARY.label },
+                    { href: CTA_TERTIARY.href, label: CTA_TERTIARY.label },
+                  ].map((link) => (
+                    <li key={link.href}>
+                      <Link
+                        href={link.href}
+                        className="inline-flex items-center gap-2 text-[1.0625rem] text-charcoal hover:text-green"
+                      >
+                        <span aria-hidden>→</span>
+                        {link.label}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
               </div>
-              <ul className="mt-6 space-y-3">
-                {[
-                  { href: "/resources/faqs", label: "Expanded FAQs" },
-                  { href: CTA_PRIMARY.href, label: CTA_PRIMARY.label },
-                  { href: CTA_SECONDARY.href, label: CTA_SECONDARY.label },
-                  { href: CTA_TERTIARY.href, label: CTA_TERTIARY.label },
-                ].map((link) => (
-                  <li key={link.href}>
-                    <Link
-                      href={link.href}
-                      className="inline-flex items-center gap-2 text-[1.0625rem] text-charcoal hover:text-green"
-                    >
-                      <span aria-hidden>→</span>
-                      {link.label}
-                    </Link>
-                  </li>
-                ))}
-              </ul>
             </div>
           </div>
         </div>

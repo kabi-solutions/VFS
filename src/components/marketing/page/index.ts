@@ -6,3 +6,4 @@ export { FinalCta } from "./FinalCta";
 export { PhotoTile } from "./PhotoTile";
 export { LinkBento } from "./LinkBento";
 export { RelatedLinks } from "./RelatedLinks";
+export { VisualSplit } from "./VisualSplit";

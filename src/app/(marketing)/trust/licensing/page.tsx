@@ -6,8 +6,8 @@ import {
   PageHero,
   PhotoTile,
   RelatedLinks,
-  Section,
   SoftStage,
+  VisualSplit,
 } from "@/components/marketing/page";
 import { images } from "@/lib/marketing/images";
 
@@ -28,46 +28,41 @@ export default function Page() {
         image={images.plans}
       />
 
-      <Section>
-        <div className="grid gap-12 lg:grid-cols-2 lg:gap-16">
-          <div>
-            <h2 className="headline-lg max-w-[16ch] text-balance">What Vault will publish</h2>
-            <p className="body-lg mt-5">
-              This page is the home for Vault’s authoritative licensing schedule — company and
-              individual identifiers when authorized for public display, state coverage notes, and
-              links to counsel-approved disclosures. Product pages never invent license IDs.
-            </p>
-            <div className="mt-6">
-              <CheckList
-                items={[
-                  "Company and individual license identifiers when authorized for public display",
-                  "State-by-state coverage notes tied to product types where required",
-                  "Links to consumer or commercial disclosure documents counsel approves",
-                  "Update cadence so diligence teams know when the pack was last refreshed",
-                ]}
-              />
-            </div>
-          </div>
-          <div>
-            <h2 className="headline-lg max-w-[16ch] text-balance">How diligence works today</h2>
-            <p className="body-lg mt-5">
-              We do not invent NMLS numbers or “licensed everywhere” claims for the marketing site.
-              Location pages describe priority markets; they are not a license roster. Counterparties
-              should request the compliance pack for license-level confirmation.
-            </p>
-            <div className="mt-8 rounded-[1.75rem] bg-paper px-7 py-7 ring-1 ring-black/[0.04]">
-              <p className="text-[0.875rem] font-semibold tracking-[0.06em] text-green uppercase">
-                Request the pack
-              </p>
-              <p className="mt-3 text-[1.0625rem] leading-relaxed text-charcoal">
-                Contact Vault with your firm, the states and products in scope, and whether you need
-                a formal questionnaire response. Compliance will route licensing materials for your
-                diligence file.
-              </p>
-            </div>
-          </div>
+      <VisualSplit
+        title="What Vault will publish"
+        body="This page is the home for Vault’s authoritative licensing schedule — company and individual identifiers when authorized for public display, state coverage notes, and links to counsel-approved disclosures. Product pages never invent license IDs."
+        image={images.documents}
+        tone="paper"
+        greenAccent="edge"
+      >
+        <CheckList
+          items={[
+            "Company and individual license identifiers when authorized for public display",
+            "State-by-state coverage notes tied to product types where required",
+            "Links to consumer or commercial disclosure documents counsel approves",
+            "Update cadence so diligence teams know when the pack was last refreshed",
+          ]}
+        />
+      </VisualSplit>
+
+      <VisualSplit
+        title="How diligence works today"
+        body="We do not invent NMLS numbers or “licensed everywhere” claims for the marketing site. Location pages describe priority markets; they are not a license roster. Counterparties should request the compliance pack for license-level confirmation."
+        image={images.meeting}
+        reverse
+        greenAccent="corner"
+      >
+        <div className="rounded-[1.75rem] bg-paper px-7 py-7 ring-1 ring-black/[0.04]">
+          <p className="text-[0.875rem] font-semibold tracking-[0.06em] text-green uppercase">
+            Request the pack
+          </p>
+          <p className="mt-3 text-[1.0625rem] leading-relaxed text-charcoal">
+            Contact Vault with your firm, the states and products in scope, and whether you need a
+            formal questionnaire response. Compliance will route licensing materials for your
+            diligence file.
+          </p>
         </div>
-      </Section>
+      </VisualSplit>
 
       <SoftStage src={images.plans.src}>
         <div className="mx-auto max-w-[40rem] text-center">
@@ -88,7 +83,7 @@ export default function Page() {
         </div>
       </SoftStage>
 
-      <Section tone="paper">
+      <SoftStage src={images.skyline.src}>
         <h2 className="headline-lg max-w-[18ch] text-balance">State coverage context</h2>
         <p className="body-lg mt-5 max-w-[40rem]">
           Starter markets under Locations describe where Vault prioritizes investor demand. Formal
@@ -110,9 +105,9 @@ export default function Page() {
             cta="View legal"
           />
         </div>
-      </Section>
+      </SoftStage>
 
-      <Section>
+      <SoftStage src={images.atrium.src}>
         <RelatedLinks
           title="Related"
           links={[
@@ -133,7 +128,7 @@ export default function Page() {
             },
           ]}
         />
-      </Section>
+      </SoftStage>
 
       <FinalCta
         imageSrc={images.funded.src}

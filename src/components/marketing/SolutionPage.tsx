@@ -6,6 +6,7 @@ import {
   RelatedLinks,
   Section,
   SoftStage,
+  VisualSplit,
 } from "@/components/marketing/page";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { CTA_PRIMARY, CTA_SECONDARY, CTA_TERTIARY } from "@/lib/config/ctas";
@@ -59,46 +60,46 @@ export function SolutionPage({ slug }: { slug: SolutionSlug }) {
         </div>
       </Section>
 
-      <Section tone="paper">
-        <div className="grid gap-12 lg:grid-cols-2 lg:gap-16">
-          <div>
-            <h2 className="headline-lg max-w-[14ch] text-balance">Who this product is for</h2>
-            <div className="mt-6">
-              <CheckList items={s.whoFor} />
-            </div>
-          </div>
-          <div>
-            <h2 className="headline-lg max-w-[14ch] text-balance">Who this is not for</h2>
-            <p className="body-lg mt-6">{s.whoNotFor}</p>
-            <p className="mt-6 text-[0.9375rem] leading-relaxed text-steel">
-              {fundingSpeedClaim()}
-            </p>
-          </div>
+      <VisualSplit
+        title="Who this product is for"
+        image={s.image}
+        tone="paper"
+        greenAccent="edge"
+      >
+        <CheckList items={s.whoFor} />
+        <div className="mt-10">
+          <h3 className="text-[1.25rem] font-semibold tracking-[-0.02em] text-ink">
+            Who this is not for
+          </h3>
+          <p className="body-lg mt-4">{s.whoNotFor}</p>
+          <p className="mt-6 text-[0.9375rem] leading-relaxed text-steel">
+            {fundingSpeedClaim()}
+          </p>
         </div>
-      </Section>
+      </VisualSplit>
 
-      <Section>
-        <div className="grid gap-12 lg:grid-cols-2 lg:gap-16">
-          <div>
-            <h2 className="headline-lg max-w-[14ch] text-balance">How this structure differs</h2>
-            <div className="mt-6">
-              <CheckList items={s.differentiators} />
-            </div>
-          </div>
-          <div>
-            <h2 className="headline-lg max-w-[14ch] text-balance">Prefer a conversation?</h2>
-            <p className="body-lg mt-6">
-              Talk to Vault when the deal needs context before a file — or check fit in four fields
-              first.
-            </p>
-            <p className="mt-4">
-              <a href={CTA_TERTIARY.href} className="font-medium text-green hover:text-green-hover">
-                {CTA_TERTIARY.label}
-              </a>
-            </p>
-          </div>
+      <VisualSplit
+        title="How this structure differs"
+        image={images.atrium}
+        reverse
+        greenAccent="corner"
+      >
+        <CheckList items={s.differentiators} />
+        <div className="mt-10">
+          <h3 className="text-[1.25rem] font-semibold tracking-[-0.02em] text-ink">
+            Prefer a conversation?
+          </h3>
+          <p className="body-lg mt-4">
+            Talk to Vault when the deal needs context before a file — or check fit in four fields
+            first.
+          </p>
+          <p className="mt-4">
+            <a href={CTA_TERTIARY.href} className="font-medium text-green hover:text-green-hover">
+              {CTA_TERTIARY.label}
+            </a>
+          </p>
         </div>
-      </Section>
+      </VisualSplit>
 
       <SoftStage src={s.image.src}>
         <div className="mx-auto max-w-[40rem] text-center">
@@ -110,27 +111,24 @@ export function SolutionPage({ slug }: { slug: SolutionSlug }) {
         </div>
       </SoftStage>
 
-      <Section tone="paper">
-        <div className="mx-auto max-w-[40rem]">
-          <h2 className="headline-lg text-balance">Documents typically requested</h2>
-          <p className="body-lg mt-5">
-            Exact checklists appear in the borrower portal after you start a file. The list below
-            reflects materials commonly needed to move a {s.name.toLowerCase()} file through package
-            and underwriting.
-          </p>
-          <div className="mt-8">
-            <CheckList items={s.documents} />
-          </div>
-        </div>
-      </Section>
+      <VisualSplit
+        title="Documents typically requested"
+        body={`Exact checklists appear in the borrower portal after you start a file. The list below reflects materials commonly needed to move a ${s.name.toLowerCase()} file through package and underwriting.`}
+        image={images.documents}
+        tone="paper"
+        reverse
+        greenAccent="edge"
+      >
+        <CheckList items={s.documents} />
+      </VisualSplit>
 
-      <Section>
+      <SoftStage src={images.plans.src}>
         <div className="mx-auto max-w-[40rem]">
-          <h2 className="headline-lg text-balance">{s.name} FAQs</h2>
-          <p className="body-lg mt-5">
+          <h2 className="headline-lg text-balance text-center">{s.name} FAQs</h2>
+          <p className="body-lg mt-5 text-center">
             Short answers for search and diligence. Terms stay deal-specific after you submit.
           </p>
-          <dl className="mt-10 divide-y divide-line border-y border-line">
+          <dl className="mt-10 divide-y divide-line border-y border-line rounded-[1.5rem] bg-white/95 px-6 shadow-[0_16px_50px_rgba(0,0,0,0.05)] sm:px-8">
             {s.faqs.map((faq) => (
               <div key={faq.question} className="py-7">
                 <dt className="text-[1.0625rem] font-semibold tracking-[-0.02em] text-ink">
@@ -141,7 +139,7 @@ export function SolutionPage({ slug }: { slug: SolutionSlug }) {
             ))}
           </dl>
         </div>
-      </Section>
+      </SoftStage>
 
       <Section tone="mist">
         <RelatedLinks title="Related solutions" links={related} />

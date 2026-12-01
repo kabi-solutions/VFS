@@ -5,8 +5,8 @@ import {
   PageHero,
   PhotoTile,
   RelatedLinks,
-  Section,
   SoftStage,
+  VisualSplit,
 } from "@/components/marketing/page";
 import { images } from "@/lib/marketing/images";
 
@@ -28,24 +28,19 @@ export default function CommunityImpactPage() {
         image={images.community}
       />
 
-      <Section narrow>
-        <p className="text-[0.875rem] font-semibold text-green">Southern Nevada</p>
-        <h2 className="headline-lg mt-3 max-w-[18ch] text-balance text-ink">
-          Youth housing support, not marketing garnish.
-        </h2>
-        <div className="mt-8 space-y-5 text-[1.125rem] leading-relaxed text-steel">
-          <p>
-            A portion of funded deals supports youth housing initiatives in Southern Nevada,
-            including work aligned with Nevada Partnership for Homeless Youth (NPHY). We keep this
-            page qualitative on purpose — no invented dollar totals or impact percentages — and
-            update it when Vault publishes formal program reporting.
-          </p>
-          <p>
-            This page prioritizes credibility over conversion. Apply lives elsewhere on the site; the
-            work here is about where Vault chooses to put community capital.
-          </p>
-        </div>
-      </Section>
+      <VisualSplit
+        eyebrow="Southern Nevada"
+        title="Youth housing support, not marketing garnish."
+        body="A portion of funded deals supports youth housing initiatives in Southern Nevada, including work aligned with Nevada Partnership for Homeless Youth (NPHY). We keep this page qualitative on purpose — no invented dollar totals or impact percentages — and update it when Vault publishes formal program reporting."
+        image={images.greenery}
+        tone="paper"
+        greenAccent="corner"
+      >
+        <p className="text-[1.0625rem] leading-relaxed text-steel">
+          This page prioritizes credibility over conversion. Apply lives elsewhere on the site; the
+          work here is about where Vault chooses to put community capital.
+        </p>
+      </VisualSplit>
 
       <SoftStage src={images.community.src}>
         <div className="mx-auto max-w-[36rem] text-center">
@@ -67,18 +62,16 @@ export default function CommunityImpactPage() {
         </div>
       </SoftStage>
 
-      <Section tone="ink">
-        <div className="mx-auto max-w-[40rem] text-center">
-          <h2 className="headline-lg text-balance text-white">Why it belongs next to the business</h2>
-          <p className="mt-5 text-[1.125rem] leading-relaxed text-white/70">
-            Vault originates investor credit nationally with Southern Nevada roots. Community impact is
-            part of that local accountability — separate from product marketing and rate language we
-            refuse to invent.
-          </p>
-        </div>
-      </Section>
+      <VisualSplit
+        title="Why it belongs next to the business"
+        body="Vault originates investor credit nationally with Southern Nevada roots. Community impact is part of that local accountability — separate from product marketing and rate language we refuse to invent."
+        image={images.neighborhood}
+        tone="ink"
+        reverse
+        greenAccent="none"
+      />
 
-      <Section>
+      <SoftStage src={images.hero.src}>
         <div className="grid gap-5 lg:grid-cols-2">
           <PhotoTile
             href="/locations/nevada"
@@ -95,9 +88,9 @@ export default function CommunityImpactPage() {
             cta="About Vault"
           />
         </div>
-      </Section>
+      </SoftStage>
 
-      <Section tone="paper">
+      <SoftStage src={images.atrium.src}>
         <RelatedLinks
           title="Related"
           links={[
@@ -118,7 +111,7 @@ export default function CommunityImpactPage() {
             },
           ]}
         />
-      </Section>
+      </SoftStage>
 
       <FinalCta
         imageSrc={images.community.src}

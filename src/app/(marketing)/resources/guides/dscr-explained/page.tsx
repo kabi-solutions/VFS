@@ -4,8 +4,8 @@ import {
   FinalCta,
   PageHero,
   RelatedLinks,
-  Section,
   SoftStage,
+  VisualSplit,
 } from "@/components/marketing/page";
 import { images } from "@/lib/marketing/images";
 
@@ -27,38 +27,30 @@ export default function DscrExplainedPage() {
         image={images.dscr}
       />
 
-      <Section narrow>
-        <h2 className="headline-lg max-w-[16ch] text-balance">What DSCR means</h2>
-        <p className="body-lg mt-5">
-          DSCR compares a property’s net operating income (or a program-defined cash-flow measure)
-          to its annual debt payments. A ratio above 1.0 means operating cash flow covers debt
-          service; programs set their own minimums and calculation methods. Vault evaluates coverage
-          on the file rather than publishing a marketing threshold here.
-        </p>
-      </Section>
+      <VisualSplit
+        title="What DSCR means"
+        body="DSCR compares a property’s net operating income (or a program-defined cash-flow measure) to its annual debt payments. A ratio above 1.0 means operating cash flow covers debt service; programs set their own minimums and calculation methods. Vault evaluates coverage on the file rather than publishing a marketing threshold here."
+        image={images.courtyard}
+        tone="paper"
+        greenAccent="corner"
+      />
 
-      <Section tone="paper">
-        <div className="grid gap-12 lg:grid-cols-2 lg:gap-16">
-          <div>
-            <h2 className="headline-lg max-w-[14ch] text-balance">Who it’s for</h2>
-            <p className="body-lg mt-5">
-              Portfolio landlords and investors whose rental cash flow is the primary qualification
-              story — including entity borrowers and operators with non-traditional personal income
-              documentation.
-            </p>
-          </div>
-          <div>
-            <CheckList
-              items={[
-                "Qualification can emphasize rents and expenses over full personal W-2 underwriting",
-                "Fits stabilized or near-stabilized rentals where cash flow is measurable",
-                "Pairs with entity borrowers and portfolio operators in many non-QM contexts",
-                "Still requires collateral review, reserves, and guideline compliance",
-              ]}
-            />
-          </div>
-        </div>
-      </Section>
+      <VisualSplit
+        title="Who it’s for"
+        body="Portfolio landlords and investors whose rental cash flow is the primary qualification story — including entity borrowers and operators with non-traditional personal income documentation."
+        image={images.neighborhood}
+        reverse
+        greenAccent="edge"
+      >
+        <CheckList
+          items={[
+            "Qualification can emphasize rents and expenses over full personal W-2 underwriting",
+            "Fits stabilized or near-stabilized rentals where cash flow is measurable",
+            "Pairs with entity borrowers and portfolio operators in many non-QM contexts",
+            "Still requires collateral review, reserves, and guideline compliance",
+          ]}
+        />
+      </VisualSplit>
 
       <SoftStage src={images.dscr.src}>
         <div className="mx-auto max-w-[40rem] text-center">
@@ -80,25 +72,25 @@ export default function DscrExplainedPage() {
         </div>
       </SoftStage>
 
-      <Section>
-        <div className="mx-auto max-w-[40rem]">
-          <h2 className="headline-lg text-balance">Documents typically requested</h2>
-          <div className="mt-8">
-            <CheckList
-              items={[
-                "Current leases or lease abstracts",
-                "Rent roll and expense summary for the subject property",
-                "Insurance and entity documents",
-                "Property details and ownership evidence",
-                "Reserve or liquidity evidence when requested",
-              ]}
-            />
-          </div>
-        </div>
-      </Section>
+      <VisualSplit
+        title="Documents typically requested"
+        image={images.documents}
+        tone="paper"
+        greenAccent="corner"
+      >
+        <CheckList
+          items={[
+            "Current leases or lease abstracts",
+            "Rent roll and expense summary for the subject property",
+            "Insurance and entity documents",
+            "Property details and ownership evidence",
+            "Reserve or liquidity evidence when requested",
+          ]}
+        />
+      </VisualSplit>
 
-      <Section tone="mist">
-        <div className="mx-auto max-w-[40rem]">
+      <SoftStage src={images.greenery.src}>
+        <div className="mx-auto max-w-[40rem] text-center">
           <h2 className="headline-lg text-balance">Risks, Non-QM, and caveats</h2>
           <p className="body-lg mt-5">
             Non-qualified mortgage credit sits outside the QM safe harbor. It allows alternative
@@ -107,37 +99,30 @@ export default function DscrExplainedPage() {
             marketing copy as a guaranteed DSCR cutoff.
           </p>
         </div>
-      </Section>
+      </SoftStage>
 
-      <Section tone="paper">
-        <h2 className="headline-lg text-balance">Next steps</h2>
-        <p className="body-lg mt-5 max-w-[40rem]">
-          Review the DSCR / Non-QM product page, skim glossary definitions, or start Apply for a
-          rental file.
-        </p>
-        <div className="mt-10">
-          <RelatedLinks
-            title="Related"
-            links={[
-              {
-                href: "/solutions/dscr-non-qm",
-                label: "DSCR / Non-QM product",
-                body: "Who it’s for and how it differs.",
-              },
-              {
-                href: "/resources/glossary",
-                label: "Glossary: DSCR & Non-QM",
-                body: "Short institutional definitions.",
-              },
-              {
-                href: "/resources/faqs",
-                label: "FAQs",
-                body: "Documents, markets, and portal access.",
-              },
-            ]}
-          />
-        </div>
-      </Section>
+      <SoftStage src={images.atrium.src}>
+        <RelatedLinks
+          title="Related"
+          links={[
+            {
+              href: "/solutions/dscr-non-qm",
+              label: "DSCR / Non-QM product",
+              body: "Who it’s for and how it differs.",
+            },
+            {
+              href: "/resources/glossary",
+              label: "Glossary: DSCR & Non-QM",
+              body: "Short institutional definitions.",
+            },
+            {
+              href: "/resources/faqs",
+              label: "FAQs",
+              body: "Documents, markets, and portal access.",
+            },
+          ]}
+        />
+      </SoftStage>
 
       <FinalCta imageSrc={images.funded.src} />
     </>

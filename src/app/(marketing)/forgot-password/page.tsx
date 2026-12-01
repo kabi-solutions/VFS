@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { ForgotPasswordForm } from "@/components/marketing/ForgotPasswordForm";
-import { PageHero, Section } from "@/components/marketing/page";
+import { FinalCta, PageHero, SoftStage } from "@/components/marketing/page";
 import { images } from "@/lib/marketing/images";
 
 export const metadata: Metadata = {
@@ -20,9 +20,11 @@ export default function ForgotPasswordPage() {
         primaryCta={{ href: "/login", label: "Back to login" }}
         secondaryCta={{ href: "/contact", label: "Contact Vault" }}
       />
-      <Section tone="paper">
+      <SoftStage src={images.plans.src}>
         <div className="mx-auto max-w-[28rem]">
-          <ForgotPasswordForm />
+          <div className="rounded-[2rem] bg-white/95 px-6 py-8 shadow-[0_20px_60px_rgba(0,0,0,0.06)] sm:px-8">
+            <ForgotPasswordForm />
+          </div>
         </div>
         <p className="mx-auto mt-10 max-w-[36rem] text-center text-[0.9375rem] text-steel">
           Remembered it?{" "}
@@ -30,7 +32,16 @@ export default function ForgotPasswordPage() {
             Client login
           </Link>
         </p>
-      </Section>
+      </SoftStage>
+      <FinalCta
+        imageSrc={images.funded.src}
+        title="Need a new portal?"
+        description="Apply creates Vector by Vault access for borrowers starting a file."
+        primaryHref="/apply"
+        primaryLabel="Apply Now"
+        secondaryHref="/login"
+        secondaryLabel="Back to login"
+      />
     </>
   );
 }

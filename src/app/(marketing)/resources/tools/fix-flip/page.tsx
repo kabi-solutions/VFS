@@ -1,13 +1,13 @@
 import type { Metadata } from "next";
 import { FixFlipCalculator } from "@/components/marketing/tools/FixFlipCalculator";
-import { FinalCta, PageHero, Section } from "@/components/marketing/page";
+import { FinalCta, PageHero, SoftStage, VisualSplit } from "@/components/marketing/page";
 import { CTA_PRIMARY } from "@/lib/config/ctas";
 import { images } from "@/lib/marketing/images";
 
 export const metadata: Metadata = {
-  title: "Fix & Flip Profit / ARV Calculator",
+  title: "Fix & Flip Calculator",
   description:
-    "Illustrative fix-and-flip profit calculator using your purchase, rehab, ARV, and financing assumptions.",
+    "Illustrative fix-and-flip planning calculator. You supply assumptions — not an offer of credit.",
 };
 
 export default function FixFlipToolPage() {
@@ -15,15 +15,22 @@ export default function FixFlipToolPage() {
     <>
       <PageHero
         eyebrow="Tools"
-        title="Fix & flip profit / ARV"
-        description="Estimate profit with purchase, rehab, ARV, and financing inputs you control."
+        title="Fix & flip calculator"
+        description="Sketch purchase, rehab, and exit economics with your own assumptions before you Apply."
         primaryCta={{ href: CTA_PRIMARY.href, label: CTA_PRIMARY.label, shine: true }}
         secondaryCta={{ href: "/resources/tools", label: "All tools" }}
         image={images.rehab}
       />
-      <Section tone="paper">
+      <VisualSplit
+        title="Plan the work, then the file"
+        body="Use this to stress scope and hold — Vault evaluates terms deal by deal after you submit."
+        image={images.kitchen}
+        tone="paper"
+        greenAccent="corner"
+      />
+      <SoftStage src={images.rehab.src}>
         <FixFlipCalculator />
-      </Section>
+      </SoftStage>
       <FinalCta imageSrc={images.funded.src} primaryLabel={CTA_PRIMARY.label} />
     </>
   );

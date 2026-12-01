@@ -7,6 +7,7 @@ import {
   PageHero,
   Section,
   SoftStage,
+  VisualSplit,
 } from "@/components/marketing/page";
 import { CTA_PRIMARY, CTA_SECONDARY, CTA_TERTIARY } from "@/lib/config/ctas";
 import { strategies, strategyList, type StrategySlug } from "@/lib/config/strategies";
@@ -52,27 +53,27 @@ export default async function StrategyPage({ params }: { params: Params }) {
         </div>
       </Section>
 
-      <Section tone="paper">
-        <div className="grid gap-12 lg:grid-cols-2 lg:gap-16">
-          <div>
-            <h2 className="headline-lg max-w-[14ch] text-balance">Who this is for</h2>
-            <div className="mt-6">
-              <CheckList items={product.whoFor} />
-            </div>
-          </div>
-          <div>
-            <h2 className="headline-lg max-w-[14ch] text-balance">Who this is not for</h2>
-            <p className="body-lg mt-6">{s.whoNotFor}</p>
-            <p className="mt-6 text-[0.9375rem] text-steel">
-              Primary product path:{" "}
-              <a href={s.productHref} className="font-medium text-green hover:text-green-hover">
-                {product.name}
-              </a>
-              .
-            </p>
-          </div>
+      <VisualSplit
+        title="Who this is for"
+        image={product.image}
+        tone="paper"
+        greenAccent="edge"
+      >
+        <CheckList items={product.whoFor} />
+        <div className="mt-10">
+          <h3 className="text-[1.25rem] font-semibold tracking-[-0.02em] text-ink">
+            Who this is not for
+          </h3>
+          <p className="body-lg mt-4">{s.whoNotFor}</p>
+          <p className="mt-6 text-[0.9375rem] text-steel">
+            Primary product path:{" "}
+            <a href={s.productHref} className="font-medium text-green hover:text-green-hover">
+              {product.name}
+            </a>
+            .
+          </p>
         </div>
-      </Section>
+      </VisualSplit>
 
       <SoftStage src={images.funded.src}>
         <div className="mx-auto max-w-[36rem] text-center">

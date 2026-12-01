@@ -44,6 +44,42 @@ export const images = {
     src: "https://images.unsplash.com/photo-1441974231531-c6227db76b6e?auto=format&fit=crop&w=1200&q=80",
     alt: "Sunlit forest path with lush greenery",
   },
+  atrium: {
+    src: "https://images.unsplash.com/photo-1600607687939-ce8a6c25118c?auto=format&fit=crop&w=1200&q=80",
+    alt: "Sunlit modern home interior with tall windows and greenery",
+  },
+  neighborhood: {
+    src: "https://images.unsplash.com/photo-1564013799919-ab600027ffc6?auto=format&fit=crop&w=1200&q=80",
+    alt: "Daylit residential neighborhood street with manicured homes",
+  },
+  courtyard: {
+    src: "https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80",
+    alt: "Bright contemporary courtyard home with outdoor living space",
+  },
+  meeting: {
+    src: "https://images.unsplash.com/photo-1497366216548-37526070297c?auto=format&fit=crop&w=1200&q=80",
+    alt: "Daylit conference space for partnership and diligence meetings",
+  },
+  documents: {
+    src: "https://images.unsplash.com/photo-1454165804606-c3d57bc86b40?auto=format&fit=crop&w=1200&q=80",
+    alt: "Organized desk with documents and laptop in natural light",
+  },
+  greenery: {
+    src: "https://images.unsplash.com/photo-1600210492493-0946911123ea?auto=format&fit=crop&w=1200&q=80",
+    alt: "Warm living room with plants and soft daylight",
+  },
+  exterior: {
+    src: "https://images.unsplash.com/photo-1600047509807-ba8f99d2cdde?auto=format&fit=crop&w=1200&q=80",
+    alt: "Clean modern exterior ready for investor financing",
+  },
+  kitchen: {
+    src: "https://images.unsplash.com/photo-1556912173-46c336c7fd55?auto=format&fit=crop&w=1200&q=80",
+    alt: "Bright renovated kitchen with natural wood and daylight",
+  },
+  skyline: {
+    src: "https://images.unsplash.com/photo-1449824913935-59a10b8d2000?auto=format&fit=crop&w=1600&q=80",
+    alt: "Sunlit city skyline over residential neighborhoods",
+  },
   lifecycleApply: {
     src: "https://images.unsplash.com/photo-1600210492486-724fe5c67fb0?auto=format&fit=crop&w=1200&q=80",
     alt: "Bright living space with plants — starting a new project",

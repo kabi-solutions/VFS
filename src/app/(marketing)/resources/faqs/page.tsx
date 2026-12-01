@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { FaqAccordion } from "@/components/marketing/FaqAccordion";
-import { FinalCta, PageHero, SoftStage } from "@/components/marketing/page";
+import { FinalCta, PageHero, SoftStage, VisualSplit } from "@/components/marketing/page";
 import { JsonLd } from "@/components/seo/JsonLd";
 import { expandedFaqs } from "@/lib/marketing/faqs";
 import { images } from "@/lib/marketing/images";
@@ -41,15 +41,16 @@ export default function FaqsPage() {
         image={images.plans}
       />
 
+      <VisualSplit
+        title="Questions we hear most"
+        body="The homepage set plus deeper coverage of products, documents, draws, DSCR, and market coverage — written for operators who need process clarity before they apply."
+        image={images.greenery}
+        tone="paper"
+        greenAccent="corner"
+      />
+
       <SoftStage src={images.plans.src}>
-        <div className="mx-auto max-w-[36rem] text-center">
-          <h2 className="headline-lg text-balance">Questions we hear most</h2>
-          <p className="body-lg mt-5">
-            The homepage set plus deeper coverage of products, documents, draws, DSCR, and market
-            coverage — written for operators who need process clarity before they apply.
-          </p>
-        </div>
-        <div className="mx-auto mt-10 max-w-[880px] rounded-[2rem] bg-white/95 px-5 py-2 shadow-[0_20px_60px_rgba(0,0,0,0.06)] backdrop-blur-sm sm:px-8">
+        <div className="mx-auto max-w-[880px] rounded-[2rem] bg-white/95 px-5 py-2 shadow-[0_20px_60px_rgba(0,0,0,0.06)] backdrop-blur-sm sm:px-8">
           <FaqAccordion items={expandedFaqs} />
         </div>
         <p className="mt-8 text-center">

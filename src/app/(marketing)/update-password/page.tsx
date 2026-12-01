@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { UpdatePasswordForm } from "@/components/marketing/UpdatePasswordForm";
-import { PageHero, Section } from "@/components/marketing/page";
+import { FinalCta, PageHero, SoftStage } from "@/components/marketing/page";
 import { images } from "@/lib/marketing/images";
 
 export const metadata: Metadata = {
@@ -20,9 +20,11 @@ export default function UpdatePasswordPage() {
         primaryCta={{ href: "/login", label: "Client login" }}
         secondaryCta={{ href: "/forgot-password", label: "Request another link" }}
       />
-      <Section tone="paper">
+      <SoftStage src={images.plans.src}>
         <div className="mx-auto max-w-[28rem]">
-          <UpdatePasswordForm />
+          <div className="rounded-[2rem] bg-white/95 px-6 py-8 shadow-[0_20px_60px_rgba(0,0,0,0.06)] sm:px-8">
+            <UpdatePasswordForm />
+          </div>
         </div>
         <p className="mx-auto mt-10 max-w-[36rem] text-center text-[0.9375rem] text-steel">
           Need help?{" "}
@@ -30,7 +32,16 @@ export default function UpdatePasswordPage() {
             Contact Vault
           </Link>
         </p>
-      </Section>
+      </SoftStage>
+      <FinalCta
+        imageSrc={images.funded.src}
+        title="Password updated?"
+        description="Sign in to Vector by Vault to continue your file."
+        primaryHref="/login"
+        primaryLabel="Client login"
+        secondaryHref="/contact"
+        secondaryLabel="Contact Vault"
+      />
     </>
   );
 }

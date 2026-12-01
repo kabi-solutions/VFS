@@ -5,8 +5,8 @@ import {
   FinalCta,
   PageHero,
   RelatedLinks,
-  Section,
   SoftStage,
+  VisualSplit,
 } from "@/components/marketing/page";
 import { images } from "@/lib/marketing/images";
 import { getStateBySlug, starterStates } from "@/lib/marketing/states";
@@ -48,56 +48,43 @@ export default async function StateLocationPage({
         description={`${state.blurb} Vault evaluates files against product fit and market coverage — not a promise that every structure is available in every county.`}
         primaryCta={{ href: "/apply", label: "Apply Now", shine: true }}
         secondaryCta={{ href: "/contact", label: "Contact Vault" }}
-        image={images.funded}
+        image={images.neighborhood}
       />
 
-      <Section>
-        <div className="mx-auto max-w-[40rem]">
-          <h2 className="headline-lg text-balance">Products discussed in {state.name}</h2>
-          <p className="body-lg mt-5">
-            Availability is confirmed during review. Qualitatively, investors in {state.name}{" "}
-            typically inquire about:
-          </p>
-          <div className="mt-8">
-            <CheckList
-              items={[
-                "Private money and hard-money structures for acquisition",
-                "Rehab / fix-and-flip credit when renovation scope is defined",
-                "Bridge holds with a clear exit into sale or refinance",
-                "Ground-up construction with milestone draws where the project fits",
-                "DSCR / non-QM rental credit when property cash flow supports the file",
-              ]}
-            />
-          </div>
-          <p className="mt-6 text-[0.9375rem] leading-relaxed text-steel">
-            Terms stay deal-specific. Vault does not publish rate or LTV tables on state pages.
-          </p>
-        </div>
-      </Section>
+      <VisualSplit
+        title={`Products discussed in ${state.name}`}
+        body={`Availability is confirmed during review. Qualitatively, investors in ${state.name} typically inquire about the structures below. Terms stay deal-specific — Vault does not publish rate or LTV tables on state pages.`}
+        image={images.courtyard}
+        tone="paper"
+        greenAccent="edge"
+      >
+        <CheckList
+          items={[
+            "Private money and hard-money structures for acquisition",
+            "Rehab / fix-and-flip credit when renovation scope is defined",
+            "Bridge holds with a clear exit into sale or refinance",
+            "Ground-up construction with milestone draws where the project fits",
+            "DSCR / non-QM rental credit when property cash flow supports the file",
+          ]}
+        />
+      </VisualSplit>
 
-      <Section tone="paper">
-        <div className="grid gap-12 lg:grid-cols-2 lg:gap-16">
-          <div>
-            <h2 className="headline-lg max-w-[14ch] text-balance">Process in this market</h2>
-            <p className="body-lg mt-5">
-              Same gated lifecycle as every Vault file — application through funding — with portal
-              visibility for documents and status.
-            </p>
-          </div>
-          <div>
-            <div className="mt-2 lg:mt-0">
-              <CheckList
-                items={[
-                  "Start Apply to create borrower portal access for your entity",
-                  "Upload property, entity, and strategy documents when requested",
-                  "Respond to info-requested loops without restarting the file",
-                  "Track clear-to-close and funding gates in the portal",
-                ]}
-              />
-            </div>
-          </div>
-        </div>
-      </Section>
+      <VisualSplit
+        title="Process in this market"
+        body="Same gated lifecycle as every Vault file — application through funding — with portal visibility for documents and status."
+        image={images.documents}
+        reverse
+        greenAccent="corner"
+      >
+        <CheckList
+          items={[
+            "Start Apply to create borrower portal access for your entity",
+            "Upload property, entity, and strategy documents when requested",
+            "Respond to info-requested loops without restarting the file",
+            "Track clear-to-close and funding gates in the portal",
+          ]}
+        />
+      </VisualSplit>
 
       <SoftStage src={images.plans.src}>
         <div className="mx-auto max-w-[40rem] text-center">
@@ -111,10 +98,10 @@ export default async function StateLocationPage({
         </div>
       </SoftStage>
 
-      <Section>
+      <SoftStage src={images.atrium.src}>
         <div className="mx-auto max-w-[40rem]">
-          <h2 className="headline-lg text-balance">{state.name} FAQs</h2>
-          <dl className="mt-10 divide-y divide-line border-y border-line">
+          <h2 className="headline-lg text-balance text-center">{state.name} FAQs</h2>
+          <dl className="mt-10 divide-y divide-line overflow-hidden rounded-[1.75rem] border border-line/60 bg-white/95 px-6 shadow-[0_16px_50px_rgba(0,0,0,0.05)] sm:px-8">
             <div className="py-7">
               <dt className="text-[1.0625rem] font-semibold tracking-[-0.02em] text-ink">
                 Does a {state.name} page mean every product is available everywhere?
@@ -144,9 +131,9 @@ export default async function StateLocationPage({
             </div>
           </dl>
         </div>
-      </Section>
+      </SoftStage>
 
-      <Section tone="mist">
+      <SoftStage src={images.skyline.src}>
         <RelatedLinks
           title="Next steps"
           links={[
@@ -167,7 +154,7 @@ export default async function StateLocationPage({
             },
           ]}
         />
-      </Section>
+      </SoftStage>
 
       <FinalCta
         imageSrc={images.funded.src}

@@ -3,7 +3,8 @@ import {
   FinalCta,
   PageHero,
   PhotoTile,
-  Section,
+  SoftStage,
+  VisualSplit,
 } from "@/components/marketing/page";
 import { CTA_PRIMARY, CTA_SECONDARY } from "@/lib/config/ctas";
 import { CALCULATOR_DISCLAIMER } from "@/lib/config/calculator-disclaimer";
@@ -27,11 +28,16 @@ export default function ToolsIndexPage() {
         image={images.plans}
       />
 
-      <Section>
-        <p className="mx-auto max-w-[40rem] text-center text-[0.9375rem] text-steel">
-          {CALCULATOR_DISCLAIMER}
-        </p>
-        <div className="mt-12 grid gap-5 sm:grid-cols-2">
+      <VisualSplit
+        title="You supply the assumptions"
+        body={CALCULATOR_DISCLAIMER}
+        image={images.documents}
+        tone="paper"
+        greenAccent="edge"
+      />
+
+      <SoftStage src={images.plans.src}>
+        <div className="grid gap-5 sm:grid-cols-2">
           <PhotoTile
             href="/resources/tools/dscr"
             title="DSCR calculator"
@@ -61,7 +67,7 @@ export default function ToolsIndexPage() {
             cta="Open calculator"
           />
         </div>
-      </Section>
+      </SoftStage>
 
       <FinalCta
         imageSrc={images.funded.src}

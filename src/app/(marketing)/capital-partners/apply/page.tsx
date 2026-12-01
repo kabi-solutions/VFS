@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { PageHero, Section, SoftStage } from "@/components/marketing/page";
+import { PageHero, SoftStage, VisualSplit } from "@/components/marketing/page";
 import { PartnerApplicationForm } from "@/components/marketing/PartnerApplicationForm";
 import { images } from "@/lib/marketing/images";
 
@@ -17,6 +17,7 @@ export default function Page() {
         eyebrow="Capital partners"
         title="Partner Application."
         description="Open a capital-partner diligence intake with Vault. This is partnership review — not a disposable lead form — so we can evaluate mandate fit, reporting needs, and deployment readiness."
+        image={images.meeting}
         primaryCta={{
           href: "/capital-partners/deployment",
           label: "How Deployment Works",
@@ -29,32 +30,36 @@ export default function Page() {
         }}
       />
 
-      <Section tone="mist">
-        <div className="mx-auto grid max-w-[880px] gap-10 lg:grid-cols-[0.85fr_1.15fr] lg:items-start lg:gap-12">
-          <div>
-            <h2 className="headline-lg max-w-[12ch] text-balance">What happens on submit.</h2>
-            <ul className="mt-6 space-y-4 text-[1.0625rem] leading-relaxed text-steel">
-              <li>
-                <span className="font-medium text-charcoal">Organization:</span> capital-partner
-                record opened for your firm
-              </li>
-              <li>
-                <span className="font-medium text-charcoal">Review:</span> Vault diligence before
-                activation — not an automated approval email
-              </li>
-              <li>
-                <span className="font-medium text-charcoal">Next step:</span> Follow-up on mandate
-                fit, reporting, and deployment readiness
-              </li>
-            </ul>
-            <p className="mt-8 text-[0.875rem] text-steel">
-              Contact details are used for partnership diligence and follow-up only. See Privacy
-              under Trust for how Vault handles business contact information.
-            </p>
+      <VisualSplit
+        title="What happens on submit."
+        body="Contact details are used for partnership diligence and follow-up only. See Privacy under Trust for how Vault handles business contact information."
+        image={images.documents}
+        tone="paper"
+        greenAccent="edge"
+      >
+        <ul className="space-y-4 text-[1.0625rem] leading-relaxed text-steel">
+          <li>
+            <span className="font-medium text-charcoal">Organization:</span> capital-partner record
+            opened for your firm
+          </li>
+          <li>
+            <span className="font-medium text-charcoal">Review:</span> Vault diligence before
+            activation — not an automated approval email
+          </li>
+          <li>
+            <span className="font-medium text-charcoal">Next step:</span> Follow-up on mandate fit,
+            reporting, and deployment readiness
+          </li>
+        </ul>
+      </VisualSplit>
+
+      <SoftStage src={images.plans.src}>
+        <div className="mx-auto max-w-[640px]">
+          <div className="rounded-[2rem] bg-white/95 px-6 py-8 shadow-[0_20px_60px_rgba(0,0,0,0.06)] sm:px-8">
+            <PartnerApplicationForm />
           </div>
-          <PartnerApplicationForm />
         </div>
-      </Section>
+      </SoftStage>
 
       <SoftStage src={images.capital.src}>
         <p className="mx-auto max-w-[36rem] text-center text-[1.125rem] leading-relaxed text-steel">

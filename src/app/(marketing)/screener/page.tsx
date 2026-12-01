@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { DealScreener } from "@/components/marketing/DealScreener";
 import { QualificationBox } from "@/components/marketing/QualificationBox";
-import { FinalCta, PageHero, Section } from "@/components/marketing/page";
+import { FinalCta, PageHero, SoftStage, VisualSplit } from "@/components/marketing/page";
 import { CTA_PRIMARY, CTA_TERTIARY } from "@/lib/config/ctas";
 import { images } from "@/lib/marketing/images";
 
@@ -22,15 +22,22 @@ export default function ScreenerPage() {
         tone="white"
       />
 
-      <Section tone="paper" className="!pt-4">
+      <SoftStage src={images.greenery.src}>
         <DealScreener />
-      </Section>
+      </SoftStage>
 
-      <Section>
-        <div className="mx-auto max-w-[720px]">
+      <VisualSplit
+        title="What this screener is — and isn’t"
+        body="Four fields help you see whether Vault’s private-credit path is worth a full Apply. It is not a hard credit decision, rate quote, or guarantee of approval."
+        image={images.courtyard}
+        tone="paper"
+        reverse
+        greenAccent="corner"
+      >
+        <div className="mt-2">
           <QualificationBox compact />
         </div>
-      </Section>
+      </VisualSplit>
 
       <FinalCta
         imageSrc={images.funded.src}

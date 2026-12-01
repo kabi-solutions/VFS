@@ -4,8 +4,8 @@ import {
   FinalCta,
   PageHero,
   PhotoTile,
-  Section,
   SoftStage,
+  VisualSplit,
 } from "@/components/marketing/page";
 import { BrandImage } from "@/components/marketing/BrandImage";
 import { images } from "@/lib/marketing/images";
@@ -34,43 +34,37 @@ export default function Page() {
         }}
       />
 
-      <Section>
-        <div className="grid gap-12 lg:grid-cols-2 lg:gap-16">
-          <div>
-            <h2 className="headline-lg max-w-[14ch] text-balance">Process you can diligence.</h2>
-            <p className="mt-5 text-[1.125rem] leading-relaxed text-steel">
-              Files move through a published lifecycle from application through funding. Capital
-              partners see the same gate language Vault uses internally — not a parallel shadow
-              process.
-            </p>
-            <div className="mt-6">
-              <CheckList
-                items={[
-                  "Underwriting gates defined before capital is committed",
-                  "Processor and escrow assignment per file",
-                  "Info-requested loops tagged to the originating stage",
-                ]}
-              />
-            </div>
-          </div>
-          <div>
-            <h2 className="headline-lg max-w-[14ch] text-balance">Risk posture, stated plainly.</h2>
-            <p className="mt-5 text-[1.125rem] leading-relaxed text-steel">
-              Product pages describe structure and fit. Specific terms are evaluated deal by deal.
-              Partnership diligence starts with how Vault runs files — not invented rate sheets.
-            </p>
-            <div className="mt-6">
-              <CheckList
-                items={[
-                  "Role-based access for Vault, processors, lenders, and escrow",
-                  "Attribution history retained on funded loans",
-                  "No published LTV or APR figures on the public site",
-                ]}
-              />
-            </div>
-          </div>
-        </div>
-      </Section>
+      <VisualSplit
+        title="Process you can diligence."
+        body="Files move through a published lifecycle from application through funding. Capital partners see the same gate language Vault uses internally — not a parallel shadow process."
+        image={images.meeting}
+        tone="paper"
+        greenAccent="edge"
+      >
+        <CheckList
+          items={[
+            "Underwriting gates defined before capital is committed",
+            "Processor and escrow assignment per file",
+            "Info-requested loops tagged to the originating stage",
+          ]}
+        />
+      </VisualSplit>
+
+      <VisualSplit
+        title="Risk posture, stated plainly."
+        body="Product pages describe structure and fit. Specific terms are evaluated deal by deal. Partnership diligence starts with how Vault runs files — not invented rate sheets."
+        image={images.documents}
+        reverse
+        greenAccent="corner"
+      >
+        <CheckList
+          items={[
+            "Role-based access for Vault, processors, lenders, and escrow",
+            "Attribution history retained on funded loans",
+            "No published LTV or APR figures on the public site",
+          ]}
+        />
+      </VisualSplit>
 
       <SoftStage src={images.plans.src}>
         <div className="grid items-center gap-10 lg:grid-cols-2 lg:gap-14">
@@ -93,7 +87,7 @@ export default function Page() {
         </div>
       </SoftStage>
 
-      <Section tone="paper">
+      <SoftStage src={images.atrium.src}>
         <div className="grid gap-6 lg:grid-cols-2">
           <PhotoTile
             href="/capital-partners/deployment"
@@ -102,7 +96,7 @@ export default function Page() {
             image={images.plans}
             cta="View deployment"
           />
-          <div className="flex flex-col justify-center rounded-[1.75rem] bg-white p-8 ring-1 ring-black/[0.04] sm:p-10">
+          <div className="flex flex-col justify-center rounded-[1.75rem] bg-white/95 p-8 shadow-[0_16px_50px_rgba(0,0,0,0.06)] ring-1 ring-black/[0.04] sm:p-10">
             <p className="text-[0.875rem] font-semibold text-green">Partner intake</p>
             <h2 className="mt-2 text-[1.5rem] font-semibold tracking-[-0.03em] text-ink">
               Application creates a pending organization.
@@ -122,7 +116,7 @@ export default function Page() {
             />
           </div>
         </div>
-      </Section>
+      </SoftStage>
 
       <FinalCta
         title="Ready to begin partnership diligence?"

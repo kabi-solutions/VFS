@@ -1,5 +1,11 @@
 import type { Metadata } from "next";
-import { FinalCta, PageHero, RelatedLinks, Section } from "@/components/marketing/page";
+import {
+  FinalCta,
+  PageHero,
+  RelatedLinks,
+  SoftStage,
+  VisualSplit,
+} from "@/components/marketing/page";
 import { glossaryTerms } from "@/lib/marketing/glossary";
 import { images } from "@/lib/marketing/images";
 
@@ -21,10 +27,22 @@ export default function GlossaryPage() {
         image={images.privateMoney}
       />
 
-      <Section narrow>
-        <dl className="divide-y divide-line border-y border-line">
+      <VisualSplit
+        eyebrow="Plain English"
+        title="Terms you’ll see on the file"
+        body="Use these definitions while you package a deal. Specific economics still follow diligence on the live application — we do not invent rates here."
+        image={images.documents}
+        tone="paper"
+        greenAccent="edge"
+      />
+
+      <SoftStage src={images.plans.src}>
+        <dl className="mx-auto max-w-[880px] divide-y divide-line overflow-hidden rounded-[1.75rem] border border-line/60 bg-white/95 shadow-[0_16px_50px_rgba(0,0,0,0.05)]">
           {glossaryTerms.map((item) => (
-            <div key={item.term} className="grid gap-3 py-8 sm:grid-cols-[minmax(0,14rem)_1fr] sm:gap-10">
+            <div
+              key={item.term}
+              className="grid gap-3 px-6 py-8 sm:grid-cols-[minmax(0,14rem)_1fr] sm:gap-10 sm:px-8"
+            >
               <dt className="text-[1.0625rem] font-semibold tracking-[-0.02em] text-ink">
                 {item.term}
               </dt>
@@ -32,9 +50,9 @@ export default function GlossaryPage() {
             </div>
           ))}
         </dl>
-      </Section>
+      </SoftStage>
 
-      <Section tone="paper">
+      <SoftStage src={images.atrium.src} className="!bg-white">
         <RelatedLinks
           title="Keep learning"
           links={[
@@ -55,7 +73,7 @@ export default function GlossaryPage() {
             },
           ]}
         />
-      </Section>
+      </SoftStage>
 
       <FinalCta imageSrc={images.plans.src} />
     </>

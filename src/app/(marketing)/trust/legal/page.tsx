@@ -4,8 +4,8 @@ import {
   FinalCta,
   PageHero,
   RelatedLinks,
-  Section,
   SoftStage,
+  VisualSplit,
 } from "@/components/marketing/page";
 import { images } from "@/lib/marketing/images";
 
@@ -26,33 +26,31 @@ export default function Page() {
         image={images.capital}
       />
 
-      <Section narrow>
-        <article id="privacy" className="scroll-mt-28">
-          <h2 className="headline-lg text-balance">Privacy notice (summary)</h2>
-          <p className="mt-5 text-[1.125rem] leading-relaxed text-steel">
-            Vault collects personal and business information through Apply, Partner Application,
-            Contact, and Client Login to originate credit, conduct partner diligence, operate the
-            portal, and meet legal obligations. We retain records as needed for the file lifecycle
-            and applicable retention rules, and we honor rights requests where the law provides.
-          </p>
-          <div className="mt-8">
-            <CheckList
-              items={[
-                "Categories of data collected from forms, portal activity, and support channels",
-                "Uses limited to originating credit, partner diligence, operations, and legal compliance",
-                "Sharing with processors, lenders, escrow, and vendors under role-scoped access",
-                "How to request access, correction, or deletion where applicable law provides",
-              ]}
-            />
-          </div>
-          <div className="mt-6 rounded-[1.5rem] border border-line-strong bg-paper/80 px-6 py-5">
+      <VisualSplit
+        eyebrow="Privacy"
+        title="Privacy notice (summary)"
+        body="Vault collects personal and business information through Apply, Partner Application, Contact, and Client Login to originate credit, conduct partner diligence, operate the portal, and meet legal obligations. We retain records as needed for the file lifecycle and applicable retention rules, and we honor rights requests where the law provides."
+        image={images.documents}
+        tone="paper"
+        greenAccent="edge"
+      >
+        <div id="privacy" className="scroll-mt-28">
+          <CheckList
+            items={[
+              "Categories of data collected from forms, portal activity, and support channels",
+              "Uses limited to originating credit, partner diligence, operations, and legal compliance",
+              "Sharing with processors, lenders, escrow, and vendors under role-scoped access",
+              "How to request access, correction, or deletion where applicable law provides",
+            ]}
+          />
+          <div className="mt-6 rounded-[1.5rem] border border-line-strong bg-white px-6 py-5">
             <p className="text-[0.875rem] font-medium text-charcoal">
               Request the full privacy notice through Contact — Vault will provide the current
               counsel-approved document for your diligence file.
             </p>
           </div>
-        </article>
-      </Section>
+        </div>
+      </VisualSplit>
 
       <SoftStage src={images.capital.src}>
         <div className="mx-auto max-w-[40rem] text-center">
@@ -76,35 +74,33 @@ export default function Page() {
         </div>
       </SoftStage>
 
-      <Section tone="paper" narrow>
-        <article id="lending" className="scroll-mt-28">
-          <h2 className="headline-lg text-balance">Lending disclosures (summary)</h2>
-          <p className="mt-5 text-[1.125rem] leading-relaxed text-steel">
-            Product pages describe structure and fit. They do not publish rates, LTVs, or APR
-            figures. Vault credit is for business-purpose, non-owner-occupied real estate and is
-            subject to credit approval and applicable state licensing. Formal disclosure packets
-            required by law are provided during the loan process and available on request.
-          </p>
-          <div className="mt-8">
-            <CheckList
-              items={[
-                "Marketing copy is not a loan offer, commitment, or guarantee of terms",
-                "Specific pricing and structure are evaluated after application on a deal basis",
-                "State and federal disclosure packets are delivered with the file when required",
-                "Licensing identifiers belong under Licensing & Compliance — request the pack for IDs",
-              ]}
-            />
-          </div>
-          <div className="mt-6 rounded-[1.5rem] border border-line-strong bg-white px-6 py-5">
+      <VisualSplit
+        eyebrow="Lending"
+        title="Lending disclosures (summary)"
+        body="Product pages describe structure and fit. They do not publish rates, LTVs, or APR figures. Vault credit is for business-purpose, non-owner-occupied real estate and is subject to credit approval and applicable state licensing. Formal disclosure packets required by law are provided during the loan process and available on request."
+        image={images.meeting}
+        reverse
+        greenAccent="corner"
+      >
+        <div id="lending" className="scroll-mt-28">
+          <CheckList
+            items={[
+              "Marketing copy is not a loan offer, commitment, or guarantee of terms",
+              "Specific pricing and structure are evaluated after application on a deal basis",
+              "State and federal disclosure packets are delivered with the file when required",
+              "Licensing identifiers belong under Licensing & Compliance — request the pack for IDs",
+            ]}
+          />
+          <div className="mt-6 rounded-[1.5rem] border border-line-strong bg-paper px-6 py-5">
             <p className="text-[0.875rem] font-medium text-charcoal">
               Need the full lending disclosure set for diligence? Contact Vault with your firm and
               the products or states in scope.
             </p>
           </div>
-        </article>
-      </Section>
+        </div>
+      </VisualSplit>
 
-      <Section>
+      <SoftStage src={images.atrium.src}>
         <RelatedLinks
           title="Related"
           links={[
@@ -125,7 +121,7 @@ export default function Page() {
             },
           ]}
         />
-      </Section>
+      </SoftStage>
 
       <FinalCta
         imageSrc={images.plans.src}

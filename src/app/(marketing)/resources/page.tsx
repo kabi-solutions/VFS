@@ -4,7 +4,7 @@ import {
   LinkBento,
   PageHero,
   PhotoTile,
-  Section,
+  SoftStage,
 } from "@/components/marketing/page";
 import { CTA_PRIMARY } from "@/lib/config/ctas";
 import { images } from "@/lib/marketing/images";
@@ -27,7 +27,7 @@ export default function ResourcesPage() {
         image={images.plans}
       />
 
-      <Section>
+      <SoftStage src={images.atrium.src}>
         <div className="grid gap-5 sm:grid-cols-2">
           <PhotoTile
             href="/resources/guides/how-hard-money-works"
@@ -65,9 +65,9 @@ export default function ResourcesPage() {
             cta="View examples"
           />
         </div>
-      </Section>
+      </SoftStage>
 
-      <Section tone="paper">
+      <SoftStage src={images.greenery.src}>
         <div className="mx-auto max-w-[36rem] text-center">
           <h2 className="headline-lg text-balance">Reference desk</h2>
           <p className="body-lg mt-5">
@@ -94,7 +94,7 @@ export default function ResourcesPage() {
             ]}
           />
         </div>
-      </Section>
+      </SoftStage>
 
       <FinalCta
         imageSrc={images.funded.src}

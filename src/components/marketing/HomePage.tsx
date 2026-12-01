@@ -206,34 +206,43 @@ export function HomePage() {
           />
           <div className="absolute inset-0 bg-gradient-to-b from-paper/95 via-paper/92 to-green-mist/90" />
         </div>
-        <div className="relative mx-auto grid max-w-[1080px] gap-8 px-6 py-12 sm:grid-cols-3 lg:px-8">
+        <div className="relative mx-auto grid max-w-[1080px] gap-6 px-6 py-12 sm:grid-cols-3 lg:px-8">
           {[
             {
               title: "Quickly apply for your loan in one location. No endless emailing back-and-forth.",
               body: "Quickly apply for funding in one location. No uploading documents to outside applications or endless emails.",
+              image: images.lifecycleApply,
             },
             {
               title: "Track your application in real-time",
               body: "Published gates from review to funding — visible in Vector by Vault as your file moves.",
+              image: images.lifecycleReview,
             },
             {
               title: "Online Portal Access",
               body: "Stay organized with a secure portal that stores your information and projects. No re-entering data for every new project.",
+              image: images.lifecyclePackage,
             },
           ].map((item) => (
-            <div key={item.title} className="text-center sm:text-left">
-              <div className="mx-auto mb-4 flex h-11 w-11 items-center justify-center rounded-full bg-green-soft text-green sm:mx-0">
-                <svg viewBox="0 0 24 24" className="h-5 w-5" fill="none" aria-hidden>
-                  <path
-                    d="M5 12.5 9.5 17 19 7.5"
-                    stroke="currentColor"
-                    strokeWidth="1.8"
-                    strokeLinecap="round"
-                  />
-                </svg>
+            <div
+              key={item.title}
+              className="overflow-hidden rounded-[1.5rem] bg-white/90 shadow-[0_12px_40px_rgba(0,0,0,0.05)] ring-1 ring-black/[0.04]"
+            >
+              <div className="relative aspect-[16/10]">
+                <BrandImage
+                  src={item.image.src}
+                  alt={item.image.alt}
+                  greenAccent="corner"
+                  className="absolute inset-0"
+                  sizes="(max-width: 640px) 100vw, 33vw"
+                />
               </div>
-              <h2 className="text-[1.125rem] font-semibold tracking-[-0.02em] text-ink">{item.title}</h2>
-              <p className="mt-2 text-[0.9375rem] leading-relaxed text-steel">{item.body}</p>
+              <div className="px-5 py-5 text-center sm:text-left">
+                <h2 className="text-[1.125rem] font-semibold tracking-[-0.02em] text-ink">
+                  {item.title}
+                </h2>
+                <p className="mt-2 text-[0.9375rem] leading-relaxed text-steel">{item.body}</p>
+              </div>
             </div>
           ))}
         </div>

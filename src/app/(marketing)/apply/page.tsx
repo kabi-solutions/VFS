@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { ApplyWizard } from "@/components/apply/ApplyWizard";
 import { ApplyFooterNote } from "@/components/apply/ApplyFooterNote";
-import { PageHero, Section } from "@/components/marketing/page";
+import { FinalCta, PageHero, SoftStage } from "@/components/marketing/page";
 import { images } from "@/lib/marketing/images";
 import { parseApplyPrefill } from "@/lib/config/apply-prefill";
 
@@ -32,12 +32,24 @@ export default async function ApplyPage({
         image={images.plans}
       />
 
-      <Section tone="paper">
+      <SoftStage src={images.lifecycleApply.src}>
         <div className="mx-auto w-full max-w-[880px]">
-          <ApplyWizard priorApplicationId={priorApplicationId} prefill={prefill} />
+          <div className="rounded-[2rem] bg-white/95 px-4 py-6 shadow-[0_20px_60px_rgba(0,0,0,0.06)] sm:px-8 sm:py-8">
+            <ApplyWizard priorApplicationId={priorApplicationId} prefill={prefill} />
+          </div>
         </div>
         <ApplyFooterNote />
-      </Section>
+      </SoftStage>
+
+      <FinalCta
+        imageSrc={images.funded.src}
+        title="Prefer to check fit first?"
+        description="Four fields. No credit decision. Then come back to Apply when you are ready."
+        primaryHref="/screener"
+        primaryLabel="Check if your deal fits"
+        secondaryHref="/contact"
+        secondaryLabel="Talk to Vault"
+      />
     </>
   );
 }

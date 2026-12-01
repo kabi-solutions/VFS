@@ -4,8 +4,8 @@ import {
   FinalCta,
   PageHero,
   RelatedLinks,
-  Section,
   SoftStage,
+  VisualSplit,
 } from "@/components/marketing/page";
 import { images } from "@/lib/marketing/images";
 
@@ -27,46 +27,38 @@ export default function HowHardMoneyWorksPage() {
         image={images.privateMoney}
       />
 
-      <Section narrow>
-        <h2 className="headline-lg max-w-[16ch] text-balance">What hard money means</h2>
-        <p className="body-lg mt-5">
-          Hard money loans are typically shorter-term facilities secured by investment real estate.
-          Capital comes from private lenders or investment vehicles rather than insured bank deposit
-          products. Structure is tailored to the deal — purchase, rehab, or hold — and underwriting
-          emphasizes the property and the plan to repay.
-        </p>
-      </Section>
+      <VisualSplit
+        title="What hard money means"
+        body="Hard money loans are typically shorter-term facilities secured by investment real estate. Capital comes from private lenders or investment vehicles rather than insured bank deposit products. Structure is tailored to the deal — purchase, rehab, or hold — and underwriting emphasizes the property and the plan to repay."
+        image={images.atrium}
+        tone="paper"
+        greenAccent="corner"
+      />
 
-      <Section tone="paper">
-        <div className="grid gap-12 lg:grid-cols-2 lg:gap-16">
-          <div>
-            <h2 className="headline-lg max-w-[14ch] text-balance">Who it’s for</h2>
-            <p className="body-lg mt-5">
-              Investors who need speed and deal-specific structure — flippers, bridge borrowers, and
-              sponsors whose files do not fit long bank templates. Primary-residence consumer
-              mortgages are outside this framing.
-            </p>
-          </div>
-          <div>
-            <CheckList
-              items={[
-                "Operators with a defined exit and hold period",
-                "Borrowers comfortable documenting collateral and experience",
-                "Entities or sponsors ready for portal-based diligence",
-                "Capital partners evaluating how private credit is originated",
-              ]}
-            />
-          </div>
-        </div>
-      </Section>
+      <VisualSplit
+        title="Who it’s for"
+        body="Investors who need speed and deal-specific structure — flippers, bridge borrowers, and sponsors whose files do not fit long bank templates. Primary-residence consumer mortgages are outside this framing."
+        image={images.courtyard}
+        reverse
+        greenAccent="edge"
+      >
+        <CheckList
+          items={[
+            "Operators with a defined exit and hold period",
+            "Borrowers comfortable documenting collateral and experience",
+            "Entities or sponsors ready for portal-based diligence",
+            "Capital partners evaluating how private credit is originated",
+          ]}
+        />
+      </VisualSplit>
 
       <SoftStage src={images.plans.src}>
         <div className="mx-auto max-w-[40rem] text-center">
           <h2 className="headline-lg text-balance">Typical process</h2>
           <p className="body-lg mt-5">
-            Apply captures the deal. Review determines structure fit. Package and underwriting
-            gather documents and conditions. Clear to close and funding follow when gates are met —
-            with status visible in the borrower portal.
+            Apply captures the deal. Review determines structure fit. Package and underwriting gather
+            documents and conditions. Clear to close and funding follow when gates are met — with
+            status visible in the borrower portal.
           </p>
         </div>
         <div className="mx-auto mt-10 max-w-[36rem] rounded-[2rem] bg-white/95 px-8 py-8 shadow-[0_20px_60px_rgba(0,0,0,0.06)]">
@@ -81,63 +73,56 @@ export default function HowHardMoneyWorksPage() {
         </div>
       </SoftStage>
 
-      <Section>
-        <div className="mx-auto max-w-[40rem]">
-          <h2 className="headline-lg text-balance">Documents lenders commonly review</h2>
-          <div className="mt-8">
-            <CheckList
-              items={[
-                "Collateral quality and valuation inputs (as-is and, when relevant, after-repair)",
-                "Borrower or sponsor experience with similar strategies",
-                "Exit path — sale, refinance, or takeout — and timeline realism",
-                "Liquidity and reserves appropriate to the hold and rehab scope",
-                "Entity formation and identity paperwork for portal onboarding",
-              ]}
-            />
-          </div>
-        </div>
-      </Section>
+      <VisualSplit
+        title="Documents lenders commonly review"
+        image={images.documents}
+        tone="paper"
+        greenAccent="corner"
+      >
+        <CheckList
+          items={[
+            "Collateral quality and valuation inputs (as-is and, when relevant, after-repair)",
+            "Borrower or sponsor experience with similar strategies",
+            "Exit path — sale, refinance, or takeout — and timeline realism",
+            "Liquidity and reserves appropriate to the hold and rehab scope",
+            "Entity formation and identity paperwork for portal onboarding",
+          ]}
+        />
+      </VisualSplit>
 
-      <Section tone="mist">
-        <div className="mx-auto max-w-[40rem]">
+      <SoftStage src={images.greenery.src}>
+        <div className="mx-auto max-w-[40rem] text-center">
           <h2 className="headline-lg text-balance">Risks and caveats</h2>
           <p className="body-lg mt-5">
-            Hard money is not cheap, permanent bank credit. Shorter terms, higher cost of capital,
-            and collateral-first diligence are normal. Vault does not publish rate or LTV tables on
+            Hard money is not cheap, permanent bank credit. Shorter terms, higher cost of capital, and
+            collateral-first diligence are normal. Vault does not publish rate or LTV tables on
             marketing pages — fit and pricing are evaluated after you submit an application.
           </p>
         </div>
-      </Section>
+      </SoftStage>
 
-      <Section tone="paper">
-        <h2 className="headline-lg text-balance">Next steps</h2>
-        <p className="body-lg mt-5 max-w-[40rem]">
-          Read Private Money for product framing, browse the glossary for definitions, or start Apply
-          to create portal access.
-        </p>
-        <div className="mt-10">
-          <RelatedLinks
-            title="Related"
-            links={[
-              {
-                href: "/resources/glossary",
-                label: "Glossary",
-                body: "ARV, LTV, bridge, draw, and more.",
-              },
-              {
-                href: "/solutions/rehab-fix-flip",
-                label: "Rehab / Fix & Flip",
-                body: "Product page for renovation credit.",
-              },
-              {
-                href: "/resources/guides/fix-flip-financing-101",
-                label: "Fix & Flip Financing 101",
-                body: "Purchase, budget, and hold basics.",
-              },
-            ]}
-          />
-        </div>
-      </Section>
+      <SoftStage src={images.atrium.src}>
+        <RelatedLinks
+          title="Related"
+          links={[
+            {
+              href: "/resources/glossary",
+              label: "Glossary",
+              body: "ARV, LTV, bridge, draw, and more.",
+            },
+            {
+              href: "/solutions/rehab-fix-flip",
+              label: "Rehab / Fix & Flip",
+              body: "Product page for renovation credit.",
+            },
+            {
+              href: "/resources/guides/fix-flip-financing-101",
+              label: "Fix & Flip Financing 101",
+              body: "Purchase, budget, and hold basics.",
+            },
+          ]}
+        />
+      </SoftStage>
 
       <FinalCta imageSrc={images.funded.src} />
     </>
