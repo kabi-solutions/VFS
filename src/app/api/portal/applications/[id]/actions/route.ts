@@ -4,6 +4,7 @@ import { mapApplication, mapCondition, mapDocument, mapDrawSchedule } from "@/li
 import { getServerAppSession } from "@/lib/data/session-server";
 import { applicationStatusLabels } from "@/lib/labels/status-labels";
 import {
+  notifyAssignee,
   notifyInfoRequested,
   notifyLifecycleEvent,
 } from "@/lib/notify";
@@ -26,8 +27,8 @@ type Params = { params: Promise<{ id: string }> };
 type ActionBody =
   | { action: "transition"; toStatus: ApplicationStatus; note?: string }
   | { action: "assign_processor"; processorUserId: string }
-  | { action: "assign_lender"; lenderOrgId: string }
-  | { action: "assign_escrow"; escrowOrgId: string }
+  | { action: "assign_lender"; lenderUserId: string }
+  | { action: "assign_escrow"; escrowUserId: string }
   | { action: "request_info"; note: string }
   | { action: "resolve_info" }
   | { action: "issue_conditions"; descriptions: string[] }
@@ -133,6 +134,9 @@ export async function POST(request: Request, { params }: Params) {
         return NextResponse.json({ application: updated });
       }
       case "assign_processor": {
+        if (session.user.role !== "vault" && session.user.role !== "processor") {
+          return NextResponse.json({ error: "Only vault or processor can assign processors." }, { status: 403 });
+        }
         const { data: processor } = await db
           .from("users")
           .select("*")
@@ -151,27 +155,99 @@ export async function POST(request: Request, { params }: Params) {
           .select("*")
           .single();
         if (error || !updated) throw new Error(error?.message || "Assign failed");
-        return NextResponse.json({ application: mapApplication(updated as Record<string, unknown>) });
+        const mapped = mapApplication(updated as Record<string, unknown>);
+        try {
+          await notifyAssignee({
+            userId: body.processorUserId,
+            email: (processor as { email?: string }).email ?? null,
+            applicationId: id,
+            referenceCode: app.reference_code,
+            roleLabel: "processor",
+          });
+        } catch {
+          /* best-effort */
+        }
+        return NextResponse.json({ application: mapped });
       }
       case "assign_lender": {
+        if (
+          session.user.role !== "vault" &&
+          session.user.role !== "processor" &&
+          session.user.role !== "lender"
+        ) {
+          return NextResponse.json({ error: "Only vault, processor, or lender can assign lenders." }, { status: 403 });
+        }
+        const { data: lender } = await db
+          .from("users")
+          .select("*")
+          .eq("id", body.lenderUserId)
+          .eq("role", "lender")
+          .maybeSingle();
+        if (!lender) return NextResponse.json({ error: "Lender user not found" }, { status: 404 });
         const { data: updated, error } = await db
           .from("loan_applications")
-          .update({ lender_org_id: body.lenderOrgId, updated_at: now })
+          .update({
+            assigned_lender_id: body.lenderUserId,
+            lender_org_id: (lender as { organization_id: string | null }).organization_id,
+            updated_at: now,
+          })
           .eq("id", id)
           .select("*")
           .single();
         if (error || !updated) throw new Error(error?.message || "Assign failed");
-        return NextResponse.json({ application: mapApplication(updated as Record<string, unknown>) });
+        const mapped = mapApplication(updated as Record<string, unknown>);
+        try {
+          await notifyAssignee({
+            userId: body.lenderUserId,
+            email: (lender as { email?: string }).email ?? null,
+            applicationId: id,
+            referenceCode: app.reference_code,
+            roleLabel: "lender",
+          });
+        } catch {
+          /* best-effort */
+        }
+        return NextResponse.json({ application: mapped });
       }
       case "assign_escrow": {
+        if (
+          session.user.role !== "vault" &&
+          session.user.role !== "processor" &&
+          session.user.role !== "lender"
+        ) {
+          return NextResponse.json({ error: "Only vault, processor, or lender can assign escrow." }, { status: 403 });
+        }
+        const { data: escrow } = await db
+          .from("users")
+          .select("*")
+          .eq("id", body.escrowUserId)
+          .eq("role", "escrow")
+          .maybeSingle();
+        if (!escrow) return NextResponse.json({ error: "Escrow user not found" }, { status: 404 });
         const { data: updated, error } = await db
           .from("loan_applications")
-          .update({ escrow_org_id: body.escrowOrgId, updated_at: now })
+          .update({
+            assigned_escrow_id: body.escrowUserId,
+            escrow_org_id: (escrow as { organization_id: string | null }).organization_id,
+            updated_at: now,
+          })
           .eq("id", id)
           .select("*")
           .single();
         if (error || !updated) throw new Error(error?.message || "Assign failed");
-        return NextResponse.json({ application: mapApplication(updated as Record<string, unknown>) });
+        const mapped = mapApplication(updated as Record<string, unknown>);
+        try {
+          await notifyAssignee({
+            userId: body.escrowUserId,
+            email: (escrow as { email?: string }).email ?? null,
+            applicationId: id,
+            referenceCode: app.reference_code,
+            roleLabel: "escrow",
+          });
+        } catch {
+          /* best-effort */
+        }
+        return NextResponse.json({ application: mapped });
       }
       case "request_info": {
         await db

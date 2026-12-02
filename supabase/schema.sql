@@ -127,6 +127,8 @@ create table public.loan_applications (
   lender_org_id uuid references public.organizations (id),
   escrow_org_id uuid references public.organizations (id),
   assigned_processor_id uuid references public.users (id),
+  assigned_lender_id uuid references public.users (id),
+  assigned_escrow_id uuid references public.users (id),
   attribution_source_id text references public.attribution_sources (id),
   commission_rate numeric(7, 4),
   package jsonb,

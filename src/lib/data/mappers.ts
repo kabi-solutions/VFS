@@ -68,6 +68,8 @@ export function mapApplication(row: Record<string, unknown>): LoanApplication {
     assigned_processor_id: row.assigned_processor_id
       ? String(row.assigned_processor_id)
       : null,
+    assigned_lender_id: row.assigned_lender_id ? String(row.assigned_lender_id) : null,
+    assigned_escrow_id: row.assigned_escrow_id ? String(row.assigned_escrow_id) : null,
     attribution_source_id:
       (row.attribution_source_id as LoanApplication["attribution_source_id"]) ?? null,
     commission_rate: num(row.commission_rate),

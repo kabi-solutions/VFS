@@ -79,15 +79,15 @@ export async function assignProcessor(appId: string, processorUserId: string) {
   return application as LoanApplication;
 }
 
-export async function assignLender(appId: string, lenderOrgId: string) {
-  if (!isSupabaseConfigured()) return mockAssignLender(appId, lenderOrgId);
-  const { application } = await postAction(appId, { action: "assign_lender", lenderOrgId });
+export async function assignLender(appId: string, lenderUserId: string) {
+  if (!isSupabaseConfigured()) return mockAssignLender(appId, lenderUserId);
+  const { application } = await postAction(appId, { action: "assign_lender", lenderUserId });
   return application as LoanApplication;
 }
 
-export async function assignEscrow(appId: string, escrowOrgId: string) {
-  if (!isSupabaseConfigured()) return mockAssignEscrow(appId, escrowOrgId);
-  const { application } = await postAction(appId, { action: "assign_escrow", escrowOrgId });
+export async function assignEscrow(appId: string, escrowUserId: string) {
+  if (!isSupabaseConfigured()) return mockAssignEscrow(appId, escrowUserId);
+  const { application } = await postAction(appId, { action: "assign_escrow", escrowUserId });
   return application as LoanApplication;
 }
 

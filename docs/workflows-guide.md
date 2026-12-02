@@ -26,11 +26,23 @@ Org types in schema also include `capital_partner` (partner apply surface); capi
 | --- | --- |
 | **vault** | Always |
 | **borrower** | `borrower_id = current user` |
-| **processor** | `processor_org_id = current org` **or** `assigned_processor_id = current user` **or** (`assigned_processor_id` is null **and** status ∈ `loi_issued`, `package_submission`, `info_requested`) |
-| **lender** | `lender_org_id = current org` **or** status ∈ `underwriting`, `clear_to_close`, `closing_prep`, `signing_funding`, `funded` |
-| **escrow** | `escrow_org_id = current org` **or** status ∈ `clear_to_close`, `closing_prep`, `signing_funding` |
+| **processor** | `assigned_processor_id = current user` **or** `processor_org_id = current org` |
+| **lender** | `assigned_lender_id = current user` **or** `lender_org_id = current org` |
+| **escrow** | `assigned_escrow_id = current user` **or** `escrow_org_id = current org` |
 
 Related tables (`documents`, `conditions`, `draw_schedules`, `credit_checks`, `messages`, etc.) gate on the same application access helper. `broker_referrals` select is vault-only. Notifications: own rows, or vault can select all.
+
+### 1.2 Who assigns whom (person + org)
+
+Assignments pick a **specific staff user**; the API also stamps that user’s organization.
+
+| Role to assign | When (status) | Who can assign (UI) | Action | Persisted fields |
+| --- | --- | --- | --- | --- |
+| **Processor** | `initial_review` | Vault | `assign_processor` + `processorUserId` | `assigned_processor_id`, `processor_org_id` |
+| **Lender** | `package_submission` | Vault or Processor | `assign_lender` + `lenderUserId` | `assigned_lender_id`, `lender_org_id` |
+| **Escrow** | `clear_to_close` | Vault or Lender | `assign_escrow` + `escrowUserId` | `assigned_escrow_id`, `escrow_org_id` |
+
+Assignee receives an in-app notification (`processor_assigned` / `lender_assigned` / `escrow_assigned`). File workspace and `/portal/vault/assignments` show the person (and org). Demo staff password: `VfsDemo-Admin-2026!` (`vault.ops@vaultfs.com`, `processor@apexprocessing.example`, `uw@summitpc.example`, `closing@pacificescrow.example`, plus `*2@` counterparts).
 
 ---
 
@@ -303,7 +315,7 @@ Each step lists actor, preconditions, required inputs, optional inputs, system e
 | **Next** | Assign processor; **Move to package** |
 | **Failure** | Storage/upload or insert error |
 
-Also on `initial_review`: **Assign processor** (select processor user → `assign_processor`).
+Also on `initial_review`: **Assign processor** (select processor **person** → `assign_processor`).
 
 ### 5.3 Assign processor
 
@@ -312,7 +324,7 @@ Also on `initial_review`: **Assign processor** (select processor user → `assig
 | **Who** | Vault |
 | **Action** | `assign_processor` + `processorUserId` |
 | **Required** | User with `role = processor` |
-| **Effects** | Sets `assigned_processor_id`, `processor_org_id` from processor’s org |
+| **Effects** | Sets `assigned_processor_id`, `processor_org_id` from processor’s org; notifies assignee |
 | **Next** | Processor sees file via RLS |
 
 ### 5.4 Move to package submission
@@ -324,14 +336,15 @@ Also on `initial_review`: **Assign processor** (select processor user → `assig
 | **Effects** | Status → `package_submission` |
 | **Next** | Processor package work / borrower soft package |
 
-### 5.5 Assign lender org
+### 5.5 Assign lender (person + org)
 
 | | |
 | --- | --- |
-| **Who** | Processor (UI on `package_submission`); Vault/processor via API |
-| **Action** | `assign_lender` + `lenderOrgId` |
-| **Effects** | Sets `lender_org_id` |
-| **Next** | Lender org members access file |
+| **Who** | Processor or Vault (UI on `package_submission`) |
+| **Action** | `assign_lender` + `lenderUserId` |
+| **Required** | User with `role = lender` |
+| **Effects** | Sets `assigned_lender_id`, `lender_org_id` from lender’s org; notifies assignee |
+| **Next** | Assigned lender (and org peers) access file via RLS |
 
 ### 5.6 Request info
 
@@ -401,13 +414,15 @@ Borrowers can **view** conditions; cannot change status.
 | **Effects** | Status → `denied`; `denied_at`; notify `denied` (borrower + vault) |
 | **Next** | Terminal (contact Vault) |
 
-### 5.13 Assign escrow
+### 5.13 Assign escrow (person + org)
 
 | | |
 | --- | --- |
-| **Who** | Lender (UI on `clear_to_close`); also vault/processor/lender via API |
-| **Action** | `assign_escrow` + `escrowOrgId` |
-| **Effects** | Sets `escrow_org_id` |
+| **Who** | Lender or Vault (UI on `clear_to_close`); processor may use API |
+| **Action** | `assign_escrow` + `escrowUserId` |
+| **Required** | User with `role = escrow` |
+| **Effects** | Sets `assigned_escrow_id`, `escrow_org_id` from escrow’s org; notifies assignee |
+| **Next** | Assigned escrow (and org peers) access file via RLS |
 
 ### 5.14 Closing prep → signing & funding → funded
 
@@ -538,15 +553,15 @@ Default labels: “Draw 1 — Mobilization / start”, “Draw 2 — Mid-progres
 
 ### 9.3 Processor
 
-1. Workqueue for assigned / unassigned package-stage files (RLS).  
+1. Workqueue for assigned processor files (RLS).  
 2. Drive soft package + document intake/marking.  
 3. **Request info** / **Mark info resolved**.  
-4. **Assign lender org**; **Submit to lender**.  
+4. **Assign lender** (person); **Submit to lender**.  
 5. Credit request/run; conditions satisfy/waive; create/decide draws.
 
 ### 9.4 Lender
 
-1. Underwriting queue (assigned org or status-based RLS).  
+1. Underwriting queue (assigned person/org via RLS).  
 2. **Issue sample conditions**; satisfy/waive.  
 3. Credit request/run; **Clear to close** or **Deny**.  
 4. **Assign escrow**; **Move to closing prep**.  
@@ -554,7 +569,7 @@ Default labels: “Draw 1 — Mobilization / start”, “Draw 2 — Mid-progres
 
 ### 9.5 Escrow
 
-1. Closing queue for assigned org / CTC+ statuses.  
+1. Closing queue for assigned person/org.  
 2. Document intake/marking.  
 3. **Signing & funding** → **Mark funded**.  
 4. No credit panel.

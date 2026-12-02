@@ -29,10 +29,18 @@ function filterForRole(
     );
   }
   if (role === "lender") {
-    return sortApps(apps.filter((a) => orgId != null && a.lender_org_id === orgId));
+    return sortApps(
+      apps.filter(
+        (a) => a.assigned_lender_id === userId || (orgId != null && a.lender_org_id === orgId),
+      ),
+    );
   }
   if (role === "escrow") {
-    return sortApps(apps.filter((a) => orgId != null && a.escrow_org_id === orgId));
+    return sortApps(
+      apps.filter(
+        (a) => a.assigned_escrow_id === userId || (orgId != null && a.escrow_org_id === orgId),
+      ),
+    );
   }
   return sortApps(apps);
 }

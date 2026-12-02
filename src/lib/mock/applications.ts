@@ -237,6 +237,8 @@ export function createApplication(input: CreateApplicationInput): CreateApplicat
     lender_org_id: null,
     escrow_org_id: null,
     assigned_processor_id: null,
+    assigned_lender_id: null,
+    assigned_escrow_id: null,
     attribution_source_id: input.attribution_source_id ?? "direct_apply",
     commission_rate: null,
     package: pkg,

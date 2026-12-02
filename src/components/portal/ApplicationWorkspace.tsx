@@ -29,9 +29,9 @@ import { ALLOWED_UPLOAD_ACCEPT } from "@/lib/apply/allowed-uploads";
 import {
   getApplicationDetail,
   getDocumentDownloadUrl,
-  listOrgsByType,
+  getUserById,
   listOrganizationsLocalFallback,
-  listProcessorUsers,
+  listStaffByRole,
   uploadApplicationDocument,
 } from "@/lib/data/applications";
 import {
@@ -85,6 +85,22 @@ function orgName(id: string | null, orgs: Organization[]): string {
   return orgs.find((o) => o.id === id)?.name ?? id;
 }
 
+function personLabel(
+  userId: string | null,
+  orgId: string | null,
+  people: User[],
+  orgs: Organization[],
+): string {
+  if (userId) {
+    const person = people.find((p) => p.id === userId);
+    if (person) {
+      const org = orgId ? orgs.find((o) => o.id === orgId)?.name : null;
+      return org ? `${person.full_name} (${org})` : person.full_name;
+    }
+  }
+  return orgName(orgId, orgs);
+}
+
 const pipelineHref: Record<UserRole, string> = {
   borrower: "/portal/borrower/applications",
   vault: "/portal/vault/pipeline",
@@ -115,8 +131,9 @@ export function ApplicationWorkspace({ role }: { role: WorkspaceRole }) {
   const [reusableCreditCheck, setReusableCreditCheck] = useState<CreditCheck | null>(null);
   const [borrower, setBorrower] = useState<User | null>(null);
   const [processors, setProcessors] = useState<User[]>([]);
-  const [lenderOrgs, setLenderOrgs] = useState<Organization[]>([]);
-  const [escrowOrgs, setEscrowOrgs] = useState<Organization[]>([]);
+  const [lenders, setLenders] = useState<User[]>([]);
+  const [escrows, setEscrows] = useState<User[]>([]);
+  const [assignees, setAssignees] = useState<User[]>([]);
   const [selectedProcessor, setSelectedProcessor] = useState("");
   const [selectedLender, setSelectedLender] = useState("");
   const [selectedEscrow, setSelectedEscrow] = useState("");
@@ -137,18 +154,35 @@ export function ApplicationWorkspace({ role }: { role: WorkspaceRole }) {
     setBorrower(detail.borrower);
     if (!detail.application) return;
 
-    const [procs, lenders, escrows] = await Promise.all([
-      listProcessorUsers(),
-      listOrgsByType("lender"),
-      listOrgsByType("escrow"),
+    const [procs, lenderUsers, escrowUsers] = await Promise.all([
+      listStaffByRole("processor"),
+      listStaffByRole("lender"),
+      listStaffByRole("escrow"),
     ]);
     setProcessors(procs);
-    setLenderOrgs(lenders);
-    setEscrowOrgs(escrows);
-    setAllOrgs([...listOrganizationsLocalFallback(), ...lenders, ...escrows]);
-    setSelectedProcessor((prev) => prev || procs[0]?.id || "");
-    setSelectedLender((prev) => prev || detail.application!.lender_org_id || lenders[0]?.id || "");
-    setSelectedEscrow((prev) => prev || detail.application!.escrow_org_id || escrows[0]?.id || "");
+    setLenders(lenderUsers);
+    setEscrows(escrowUsers);
+    setAllOrgs(listOrganizationsLocalFallback());
+    setSelectedProcessor(
+      (prev) => prev || detail.application!.assigned_processor_id || procs[0]?.id || "",
+    );
+    setSelectedLender(
+      (prev) => prev || detail.application!.assigned_lender_id || lenderUsers[0]?.id || "",
+    );
+    setSelectedEscrow(
+      (prev) => prev || detail.application!.assigned_escrow_id || escrowUsers[0]?.id || "",
+    );
+
+    const assigneeIds = [
+      detail.application.assigned_processor_id,
+      detail.application.assigned_lender_id,
+      detail.application.assigned_escrow_id,
+    ].filter((v): v is string => Boolean(v));
+    const known = [...procs, ...lenderUsers, ...escrowUsers];
+    const resolved = await Promise.all(
+      assigneeIds.map(async (uid) => known.find((u) => u.id === uid) ?? (await getUserById(uid))),
+    );
+    setAssignees(resolved.filter((u): u is User => Boolean(u)));
   }, [id]);
 
   useEffect(() => {
@@ -232,7 +266,11 @@ export function ApplicationWorkspace({ role }: { role: WorkspaceRole }) {
         />
         <MetaCard
           label="Assignments"
-          value={`${orgName(app.processor_org_id, allOrgs)} · ${orgName(app.lender_org_id, allOrgs)} · ${orgName(app.escrow_org_id, allOrgs)}`}
+          value={[
+            `Processor: ${personLabel(app.assigned_processor_id, app.processor_org_id, [...processors, ...assignees], allOrgs)}`,
+            `Lender: ${personLabel(app.assigned_lender_id, app.lender_org_id, [...lenders, ...assignees], allOrgs)}`,
+            `Escrow: ${personLabel(app.assigned_escrow_id, app.escrow_org_id, [...escrows, ...assignees], allOrgs)}`,
+          ].join(" · ")}
         />
       </div>
 
@@ -256,8 +294,14 @@ export function ApplicationWorkspace({ role }: { role: WorkspaceRole }) {
             <VaultActions
               status={app.status}
               processors={processors}
+              lenders={lenders}
+              escrows={escrows}
               selectedProcessor={selectedProcessor}
+              selectedLender={selectedLender}
+              selectedEscrow={selectedEscrow}
               onProcessorChange={setSelectedProcessor}
+              onLenderChange={setSelectedLender}
+              onEscrowChange={setSelectedEscrow}
               run={run}
               appId={app.id}
             />
@@ -265,7 +309,7 @@ export function ApplicationWorkspace({ role }: { role: WorkspaceRole }) {
           {role === "processor" ? (
             <ProcessorActions
               status={app.status}
-              lenderOrgs={lenderOrgs}
+              lenders={lenders}
               selectedLender={selectedLender}
               onLenderChange={setSelectedLender}
               infoNote={infoNote}
@@ -277,7 +321,7 @@ export function ApplicationWorkspace({ role }: { role: WorkspaceRole }) {
           {role === "lender" ? (
             <LenderActions
               status={app.status}
-              escrowOrgs={escrowOrgs}
+              escrows={escrows}
               selectedEscrow={selectedEscrow}
               onEscrowChange={setSelectedEscrow}
               run={run}
@@ -577,15 +621,27 @@ type RunFn = (action: () => void, success?: string) => void;
 function VaultActions({
   status,
   processors,
+  lenders,
+  escrows,
   selectedProcessor,
+  selectedLender,
+  selectedEscrow,
   onProcessorChange,
+  onLenderChange,
+  onEscrowChange,
   run,
   appId,
 }: {
   status: ApplicationStatus;
   processors: User[];
+  lenders: User[];
+  escrows: User[];
   selectedProcessor: string;
+  selectedLender: string;
+  selectedEscrow: string;
   onProcessorChange: (id: string) => void;
+  onLenderChange: (id: string) => void;
+  onEscrowChange: (id: string) => void;
   run: RunFn;
   appId: string;
 }) {
@@ -641,10 +697,7 @@ function VaultActions({
               type="button"
               variant="secondary"
               onClick={() =>
-                run(
-                  () => assignProcessor(appId, selectedProcessor),
-                  "Processor assigned.",
-                )
+                run(() => assignProcessor(appId, selectedProcessor), "Processor assigned.")
               }
             >
               Assign processor
@@ -657,11 +710,58 @@ function VaultActions({
           type="button"
           shine
           onClick={() =>
-            run(() => transitionStatus(appId, "package_submission", "Moved to package submission."), "Moved to package.")
+            run(
+              () => transitionStatus(appId, "package_submission", "Moved to package submission."),
+              "Moved to package.",
+            )
           }
         >
           Move to package
         </Button>
+      ) : null}
+      {status === "package_submission" ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={selectedLender}
+            onChange={(e) => onLenderChange(e.target.value)}
+            className="rounded-[var(--radius-control)] border border-line bg-paper px-3 py-2 text-[0.875rem]"
+          >
+            {lenders.map((u) => (
+              <option key={u.id} value={u.id}>
+                {u.full_name}
+              </option>
+            ))}
+          </select>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => run(() => assignLender(appId, selectedLender), "Lender assigned.")}
+          >
+            Assign lender
+          </Button>
+        </div>
+      ) : null}
+      {status === "clear_to_close" ? (
+        <div className="flex flex-wrap items-center gap-2">
+          <select
+            value={selectedEscrow}
+            onChange={(e) => onEscrowChange(e.target.value)}
+            className="rounded-[var(--radius-control)] border border-line bg-paper px-3 py-2 text-[0.875rem]"
+          >
+            {escrows.map((u) => (
+              <option key={u.id} value={u.id}>
+                {u.full_name}
+              </option>
+            ))}
+          </select>
+          <Button
+            type="button"
+            variant="secondary"
+            onClick={() => run(() => assignEscrow(appId, selectedEscrow), "Escrow assigned.")}
+          >
+            Assign escrow
+          </Button>
+        </div>
       ) : null}
       <div className="flex w-full flex-wrap items-center gap-2 border-t border-line pt-3">
         <span className="text-[0.75rem] font-semibold uppercase tracking-[0.04em] text-steel">
@@ -683,7 +783,9 @@ function VaultActions({
           <button
             key={s}
             type="button"
-            onClick={() => run(() => transitionStatus(appId, s, `Demo override → ${s}`), `Status → ${s}`)}
+            onClick={() =>
+              run(() => transitionStatus(appId, s, `Demo override → ${s}`), `Status → ${s}`)
+            }
             className="rounded-full px-2.5 py-1 text-[0.75rem] font-medium text-steel ring-1 ring-line hover:bg-paper"
           >
             {applicationStatusLabels[s].label}
@@ -696,7 +798,7 @@ function VaultActions({
 
 function ProcessorActions({
   status,
-  lenderOrgs,
+  lenders,
   selectedLender,
   onLenderChange,
   infoNote,
@@ -705,7 +807,7 @@ function ProcessorActions({
   appId,
 }: {
   status: ApplicationStatus;
-  lenderOrgs: Organization[];
+  lenders: User[];
   selectedLender: string;
   onLenderChange: (id: string) => void;
   infoNote: string;
@@ -745,9 +847,9 @@ function ProcessorActions({
               onChange={(e) => onLenderChange(e.target.value)}
               className="rounded-[var(--radius-control)] border border-line bg-paper px-3 py-2 text-[0.875rem]"
             >
-              {lenderOrgs.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.name}
+              {lenders.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.full_name}
                 </option>
               ))}
             </select>
@@ -756,7 +858,7 @@ function ProcessorActions({
               variant="secondary"
               onClick={() => run(() => assignLender(appId, selectedLender), "Lender assigned.")}
             >
-              Assign lender org
+              Assign lender
             </Button>
           </div>
         </>
@@ -781,14 +883,14 @@ function ProcessorActions({
 
 function LenderActions({
   status,
-  escrowOrgs,
+  escrows,
   selectedEscrow,
   onEscrowChange,
   run,
   appId,
 }: {
   status: ApplicationStatus;
-  escrowOrgs: Organization[];
+  escrows: User[];
   selectedEscrow: string;
   onEscrowChange: (id: string) => void;
   run: RunFn;
@@ -838,9 +940,9 @@ function LenderActions({
               onChange={(e) => onEscrowChange(e.target.value)}
               className="rounded-[var(--radius-control)] border border-line bg-paper px-3 py-2 text-[0.875rem]"
             >
-              {escrowOrgs.map((o) => (
-                <option key={o.id} value={o.id}>
-                  {o.name}
+              {escrows.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.full_name}
                 </option>
               ))}
             </select>

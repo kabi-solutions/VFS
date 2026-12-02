@@ -209,6 +209,30 @@ export async function notifyLifecycleEvent(opts: {
   }
 }
 
+export async function notifyAssignee(opts: {
+  userId: string;
+  email?: string | null;
+  applicationId: string;
+  referenceCode: string;
+  roleLabel: "processor" | "lender" | "escrow";
+}) {
+  const portal =
+    opts.roleLabel === "processor"
+      ? "processor"
+      : opts.roleLabel === "lender"
+        ? "lender"
+        : "escrow";
+  await createNotification({
+    userId: opts.userId,
+    applicationId: opts.applicationId,
+    kind: `${opts.roleLabel}_assigned`,
+    title: `Assigned as ${opts.roleLabel} — ${opts.referenceCode}`,
+    body: `You were assigned as the ${opts.roleLabel} on file ${opts.referenceCode}. Open the file to continue.`,
+    href: `/portal/${portal}/applications/${opts.applicationId}`,
+    email: opts.email,
+  });
+}
+
 export async function notifyBrokerReferral(opts: {
   firmName: string;
   contactName: string;

@@ -94,6 +94,8 @@ export interface LoanApplication {
   lender_org_id: string | null;
   escrow_org_id: string | null;
   assigned_processor_id: string | null;
+  assigned_lender_id: string | null;
+  assigned_escrow_id: string | null;
   attribution_source_id: AttributionSourceId | null;
   commission_rate: number | null;
   /** Full borrower package (soft-required fields + schedules). */

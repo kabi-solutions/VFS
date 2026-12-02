@@ -30,11 +30,16 @@ export default function VaultAssignmentsPage() {
       }
       const map: Record<string, User | undefined> = {};
       for (const app of list) {
-        if (app.assigned_processor_id && !(app.assigned_processor_id in map)) {
-          map[app.assigned_processor_id] = await getUserById(app.assigned_processor_id);
-        }
-        if (app.borrower_id && !(app.borrower_id in map)) {
-          map[app.borrower_id] = await getUserById(app.borrower_id);
+        const ids = [
+          app.assigned_processor_id,
+          app.assigned_lender_id,
+          app.assigned_escrow_id,
+          app.borrower_id,
+        ];
+        for (const uid of ids) {
+          if (uid && !(uid in map)) {
+            map[uid] = await getUserById(uid);
+          }
         }
       }
       setUsers(map);
@@ -46,12 +51,22 @@ export default function VaultAssignmentsPage() {
     return orgs.find((o) => o.id === id)?.name ?? id;
   }
 
+  function personOrOrg(userId: string | null, orgId: string | null) {
+    if (userId && users[userId]?.full_name) {
+      const org = orgId ? orgName(orgId) : null;
+      return org && org !== "Unassigned"
+        ? `${users[userId]!.full_name} · ${org}`
+        : users[userId]!.full_name;
+    }
+    return orgName(orgId);
+  }
+
   return (
     <div>
       <PortalPageHeader
         eyebrow="Vault ops"
         title="Assignments"
-        description="Processor, lender, and escrow org assignment status across the pipeline."
+        description="Processor, lender, and escrow person + org assignment status across the pipeline."
       />
       <PortalPanel className="mt-8 overflow-x-auto">
         <table className="min-w-full text-left text-[0.875rem]">
@@ -77,10 +92,14 @@ export default function VaultAssignmentsPage() {
                   {users[app.borrower_id]?.full_name ?? app.borrower_id.slice(0, 8)}
                 </td>
                 <td className="px-4 py-3 text-charcoal">
-                  {users[app.assigned_processor_id ?? ""]?.full_name ?? orgName(app.processor_org_id)}
+                  {personOrOrg(app.assigned_processor_id, app.processor_org_id)}
                 </td>
-                <td className="px-4 py-3 text-charcoal">{orgName(app.lender_org_id)}</td>
-                <td className="px-4 py-3 text-charcoal">{orgName(app.escrow_org_id)}</td>
+                <td className="px-4 py-3 text-charcoal">
+                  {personOrOrg(app.assigned_lender_id, app.lender_org_id)}
+                </td>
+                <td className="px-4 py-3 text-charcoal">
+                  {personOrOrg(app.assigned_escrow_id, app.escrow_org_id)}
+                </td>
                 <td className="px-4 py-3 text-charcoal">
                   {applicationStatusLabels[app.status]?.label ?? app.status}
                 </td>

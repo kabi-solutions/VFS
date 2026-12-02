@@ -18,6 +18,7 @@ import {
   filterApplicationsForRole as filterMockForRole,
   listOrgsByType as listMockOrgsByType,
   listProcessorUsers as listMockProcessors,
+  listStaffByRole as listMockStaffByRole,
 } from "@/lib/mock/actions";
 import { organizations as mockOrganizations } from "@/lib/mock/data";
 import { usesSupabaseData } from "@/lib/data/source";
@@ -224,9 +225,18 @@ export async function getUserById(id: string): Promise<User | undefined> {
 }
 
 export async function listProcessorUsers(): Promise<User[]> {
-  if (!usesSupabaseData()) return listMockProcessors();
-  const res = await fetch("/api/portal/users?role=processor", { cache: "no-store" });
-  if (!res.ok) throw new Error("Failed to load processors");
+  return listStaffByRole("processor");
+}
+
+export async function listStaffByRole(
+  role: "processor" | "lender" | "escrow",
+): Promise<User[]> {
+  if (!usesSupabaseData()) {
+    if (role === "processor") return listMockProcessors();
+    return listMockStaffByRole(role);
+  }
+  const res = await fetch(`/api/portal/users?role=${role}`, { cache: "no-store" });
+  if (!res.ok) throw new Error(`Failed to load ${role} users`);
   return ((await res.json()) as { users: User[] }).users;
 }
 

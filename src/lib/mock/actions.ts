@@ -136,21 +136,23 @@ export function assignProcessor(appId: string, processorUserId: string) {
   return app;
 }
 
-export function assignLender(appId: string, lenderOrgId: string) {
+export function assignLender(appId: string, lenderUserId: string) {
   const app = requireApp(appId);
-  const org = organizations.find((o) => o.id === lenderOrgId && o.org_type === "lender");
-  if (!org) throw new Error(`Lender org not found: ${lenderOrgId}`);
-  app.lender_org_id = org.id;
+  const lender = users.find((u) => u.id === lenderUserId && u.role === "lender");
+  if (!lender) throw new Error(`Lender user not found: ${lenderUserId}`);
+  app.assigned_lender_id = lender.id;
+  app.lender_org_id = lender.organization_id;
   app.updated_at = nowIso();
   persistMockState();
   return app;
 }
 
-export function assignEscrow(appId: string, escrowOrgId: string) {
+export function assignEscrow(appId: string, escrowUserId: string) {
   const app = requireApp(appId);
-  const org = organizations.find((o) => o.id === escrowOrgId && o.org_type === "escrow");
-  if (!org) throw new Error(`Escrow org not found: ${escrowOrgId}`);
-  app.escrow_org_id = org.id;
+  const escrow = users.find((u) => u.id === escrowUserId && u.role === "escrow");
+  if (!escrow) throw new Error(`Escrow user not found: ${escrowUserId}`);
+  app.assigned_escrow_id = escrow.id;
+  app.escrow_org_id = escrow.organization_id;
   app.updated_at = nowIso();
   persistMockState();
   return app;
@@ -318,9 +320,13 @@ export function filterApplicationsForRole(role: UserRole): LoanApplication[] {
       (a) => a.assigned_processor_id === userId || (orgId != null && a.processor_org_id === orgId),
     );
   } else if (role === "lender") {
-    filtered = all.filter((a) => orgId != null && a.lender_org_id === orgId);
+    filtered = all.filter(
+      (a) => a.assigned_lender_id === userId || (orgId != null && a.lender_org_id === orgId),
+    );
   } else if (role === "escrow") {
-    filtered = all.filter((a) => orgId != null && a.escrow_org_id === orgId);
+    filtered = all.filter(
+      (a) => a.assigned_escrow_id === userId || (orgId != null && a.escrow_org_id === orgId),
+    );
   } else if (role === "borrower") {
     filtered = all.filter((a) => a.borrower_id === userId);
   }
@@ -329,8 +335,12 @@ export function filterApplicationsForRole(role: UserRole): LoanApplication[] {
 }
 
 export function listProcessorUsers() {
+  return listStaffByRole("processor");
+}
+
+export function listStaffByRole(role: "processor" | "lender" | "escrow") {
   hydrateMockApplicationsFromStorage();
-  return users.filter((u) => u.role === "processor");
+  return users.filter((u) => u.role === role);
 }
 
 export function listOrgsByType(orgType: "lender" | "escrow" | "processor") {
