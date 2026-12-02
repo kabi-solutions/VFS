@@ -22,11 +22,9 @@ export default function UpdatePasswordPage() {
       />
       <SoftStage src={images.plans.src}>
         <div className="mx-auto max-w-[28rem]">
-          <div className="rounded-[2rem] bg-white/95 px-6 py-8 shadow-[0_20px_60px_rgba(0,0,0,0.06)] sm:px-8">
-            <UpdatePasswordForm />
-          </div>
+          <UpdatePasswordForm />
         </div>
-        <p className="mx-auto mt-10 max-w-[36rem] text-center text-[0.9375rem] text-steel">
+        <p className="mx-auto mt-8 max-w-[36rem] text-center text-[0.9375rem] text-steel">
           Need help?{" "}
           <Link href="/contact" className="font-medium text-green hover:text-green-hover">
             Contact Vault

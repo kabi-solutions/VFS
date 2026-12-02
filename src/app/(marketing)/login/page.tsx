@@ -30,11 +30,9 @@ export default function LoginPage() {
 
       <SoftStage src={images.plans.src}>
         <div className="mx-auto max-w-[28rem]">
-          <div className="rounded-[2rem] bg-white/95 px-6 py-8 shadow-[0_20px_60px_rgba(0,0,0,0.06)] sm:px-8">
-            <LoginForm />
-          </div>
+          <LoginForm />
         </div>
-        <p className="mx-auto mt-10 max-w-[36rem] text-center text-[0.9375rem] text-steel">
+        <p className="mx-auto mt-8 max-w-[36rem] text-center text-[0.9375rem] text-steel">
           New to Vault?{" "}
           <Link href="/apply" className="font-medium text-green hover:text-green-hover">
             Apply

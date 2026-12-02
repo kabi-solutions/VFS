@@ -55,9 +55,7 @@ export default function Page() {
 
       <SoftStage src={images.plans.src}>
         <div className="mx-auto max-w-[640px]">
-          <div className="rounded-[2rem] bg-white/95 px-6 py-8 shadow-[0_20px_60px_rgba(0,0,0,0.06)] sm:px-8">
-            <PartnerApplicationForm />
-          </div>
+          <PartnerApplicationForm />
         </div>
       </SoftStage>
 

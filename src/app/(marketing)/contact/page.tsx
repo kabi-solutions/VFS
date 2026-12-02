@@ -66,9 +66,7 @@ export default function ContactPage() {
             <h2 className="headline-lg text-balance text-ink">Send a message</h2>
             <p className="body-lg mt-4">We route every inquiry from one intake.</p>
           </div>
-          <div className="rounded-[2rem] bg-white/95 px-6 py-8 shadow-[0_20px_60px_rgba(0,0,0,0.06)] sm:px-8">
-            <ContactForm />
-          </div>
+          <ContactForm />
         </div>
       </SoftStage>
 

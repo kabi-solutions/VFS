@@ -5,6 +5,7 @@ import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import { Button } from "@/components/ui/Button";
+import { marketingFormCardClass } from "@/components/marketing/formStyles";
 
 const contactSchema = z.object({
   name: z.string().trim().min(2, "Enter your name."),
@@ -49,16 +50,16 @@ export function ContactForm() {
 
   if (submitted) {
     return (
-      <div className="rounded-[2rem] bg-white p-8 shadow-[0_20px_60px_rgba(0,0,0,0.06)] ring-1 ring-black/[0.04] sm:p-10">
+      <div className={marketingFormCardClass}>
         <p className="text-[0.875rem] font-semibold text-green">Message received</p>
-        <h2 className="headline-lg mt-3 max-w-[16ch] text-balance text-ink">
+        <h2 className="headline-lg mt-2 max-w-[16ch] text-balance text-ink">
           Thanks — we have your note.
         </h2>
-        <p className="mt-4 text-[1.0625rem] leading-relaxed text-steel">
+        <p className="mt-3 text-[1.0625rem] leading-relaxed text-steel">
           A Vault team member will follow up during business hours. If you have an active deal,
           starting Apply is often the fastest way to open a durable file record.
         </p>
-        <dl className="mt-8 space-y-3 border-t border-line pt-6 text-[0.9375rem]">
+        <dl className="mt-5 space-y-2.5 border-t border-line pt-4 text-[0.9375rem]">
           <div className="flex flex-wrap justify-between gap-2">
             <dt className="text-steel">Name</dt>
             <dd className="text-charcoal">{submitted.name}</dd>
@@ -68,7 +69,7 @@ export function ContactForm() {
             <dd className="text-charcoal">{submitted.email}</dd>
           </div>
         </dl>
-        <div className="mt-8">
+        <div className="mt-5">
           <Button type="button" variant="secondary" onClick={() => setSubmitted(null)}>
             Send another message
           </Button>
@@ -78,16 +79,12 @@ export function ContactForm() {
   }
 
   return (
-    <form
-      onSubmit={onSubmit}
-      noValidate
-      className="rounded-[2rem] bg-white p-8 shadow-[0_20px_60px_rgba(0,0,0,0.06)] ring-1 ring-black/[0.04] sm:p-10"
-    >
+    <form onSubmit={onSubmit} noValidate className={marketingFormCardClass}>
       <p className="text-[0.9375rem] leading-relaxed text-steel">
         Tell us about your deal, market, or partnership question. We respond during business hours.
       </p>
 
-      <div className="mt-8 space-y-6">
+      <div className="mt-5 space-y-4">
         <div>
           <label htmlFor="contact-name" className={labelClass}>
             Name
@@ -138,7 +135,7 @@ export function ContactForm() {
         </div>
       </div>
 
-      <div className="mt-8 flex flex-wrap items-center gap-4">
+      <div className="mt-5 flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={isSubmitting}>
           {isSubmitting ? "Sending…" : "Send message"}
         </Button>

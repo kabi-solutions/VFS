@@ -669,7 +669,7 @@ export function ApplyWizard({
           ) : null}
           .
         </p>
-        <div className="mt-8 flex flex-wrap gap-3">
+        <div className="mt-5 flex flex-wrap gap-3">
           <Button type="button" shine onClick={() => resumeDraft(resumePrompt)}>
             Resume your application
           </Button>
@@ -700,7 +700,7 @@ export function ApplyWizard({
             {result.uploadWarning}
           </p>
         ) : null}
-        <dl className="mt-8 space-y-3 border-t border-line pt-6 text-[0.9375rem]">
+        <dl className="mt-5 space-y-2.5 border-t border-line pt-4 text-[0.9375rem]">
           <div className="flex flex-wrap justify-between gap-2">
             <dt className="text-steel">Reference</dt>
             <dd className="font-mono text-charcoal">{result.referenceCode}</dd>

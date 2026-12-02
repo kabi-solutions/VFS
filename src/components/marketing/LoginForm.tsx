@@ -4,6 +4,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
+import { marketingFormCardClass } from "@/components/marketing/formStyles";
 import { demoUserForRole, setDemoSessionUserId } from "@/lib/data/session";
 import { usesSupabaseData } from "@/lib/data/source";
 import { hydrateMockApplicationsFromStorage, MOCK_BORROWER_ID_KEY } from "@/lib/mock/applications";
@@ -118,20 +119,17 @@ export function LoginForm() {
   }
 
   return (
-    <form
-      onSubmit={onSubmit}
-      className="rounded-[2rem] bg-white p-8 shadow-[0_16px_50px_rgba(0,0,0,0.07)] ring-1 ring-black/[0.04] sm:p-10"
-    >
+    <form onSubmit={onSubmit} className={marketingFormCardClass}>
       <p className="text-[0.875rem] font-semibold text-green">Client login</p>
-      <h2 className="mt-2 text-[1.5rem] font-semibold tracking-[-0.02em] text-ink">
+      <h2 className="mt-1.5 text-[1.375rem] font-semibold tracking-[-0.02em] text-ink">
         Sign in to your portal
       </h2>
-      <p className="body-md mt-3">
+      <p className="body-md mt-2">
         Password or magic link. Your role comes from your Vault profile — not the browser.
       </p>
 
       {configured ? (
-        <div className="mt-6 flex gap-2">
+        <div className="mt-4 flex gap-2">
           <button
             type="button"
             onClick={() => setMode("password")}
@@ -154,11 +152,11 @@ export function LoginForm() {
       ) : null}
 
       {demoSwitcher ? (
-        <fieldset className="mt-8">
+        <fieldset className="mt-5">
           <legend className="text-[0.8125rem] font-semibold uppercase tracking-[0.06em] text-steel">
             Demo role
           </legend>
-          <div className="mt-3 flex flex-wrap gap-2">
+          <div className="mt-2.5 flex flex-wrap gap-2">
             {roles.map((r) => (
               <button
                 key={r.id}
@@ -175,7 +173,7 @@ export function LoginForm() {
         </fieldset>
       ) : null}
 
-      <div className="mt-6 space-y-4">
+      <div className="mt-5 space-y-3.5">
         <label className="block">
           <span className="text-[0.875rem] font-medium text-ink">Email</span>
           <input
@@ -183,7 +181,7 @@ export function LoginForm() {
             required
             value={email}
             onChange={(e) => setEmail(e.target.value)}
-            className="mt-2 w-full rounded-[var(--radius-control)] border border-line bg-paper px-4 py-3 text-[1.0625rem] text-ink outline-none ring-green focus:ring-2"
+            className="mt-1.5 w-full rounded-[var(--radius-control)] border border-line bg-paper px-4 py-2.5 text-[1.0625rem] text-ink outline-none ring-green focus:ring-2"
           />
         </label>
         {mode === "password" ? (
@@ -194,39 +192,32 @@ export function LoginForm() {
               required={mode === "password"}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="mt-2 w-full rounded-[var(--radius-control)] border border-line bg-paper px-4 py-3 text-[1.0625rem] text-ink outline-none ring-green focus:ring-2"
+              className="mt-1.5 w-full rounded-[var(--radius-control)] border border-line bg-paper px-4 py-2.5 text-[1.0625rem] text-ink outline-none ring-green focus:ring-2"
             />
           </label>
         ) : null}
       </div>
 
       {mode === "password" ? (
-        <p className="mt-3 text-right text-[0.875rem]">
+        <p className="mt-2 text-right text-[0.875rem]">
           <Link href="/forgot-password" className="font-medium text-green hover:text-green-hover">
             Forgot password?
           </Link>
         </p>
       ) : null}
 
-      {error ? <p className="mt-4 text-[0.875rem] text-red-700">{error}</p> : null}
-      {info ? <p className="mt-4 text-[0.875rem] text-green">{info}</p> : null}
+      {error ? <p className="mt-3 text-[0.875rem] text-red-700">{error}</p> : null}
+      {info ? <p className="mt-3 text-[0.875rem] text-green">{info}</p> : null}
 
-      <div className="mt-8 flex flex-wrap gap-3">
+      <div className="mt-5 flex flex-wrap gap-3">
         <Button type="submit" shine disabled={submitting}>
           {submitting ? "Working…" : mode === "magic" ? "Email magic link" : "Sign in"}
         </Button>
-        {mode === "password" ? (
-          <p className="text-center text-[0.875rem] text-steel">
-            <a href="/forgot-password" className="font-medium text-green hover:text-green-hover">
-              Forgot password?
-            </a>
-          </p>
-        ) : null}
         <Button href="/apply" variant="secondary">
           Apply Now
         </Button>
       </div>
-      <p className="mt-6 text-[0.8125rem] text-steel">
+      <p className="mt-4 text-[0.8125rem] text-steel">
         Need an account? <Link href="/apply">Apply</Link> creates your Vector by Vault login.
       </p>
     </form>

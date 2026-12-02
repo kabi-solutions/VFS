@@ -6,6 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
+import { marketingFormCardClass } from "@/components/marketing/formStyles";
 import { usesSupabaseData } from "@/lib/data/source";
 import { submitCapitalPartnerApplication } from "@/lib/mock/capital-partner-applications";
 
@@ -85,17 +86,17 @@ export function PartnerApplicationForm() {
 
   if (result) {
     return (
-      <div className="rounded-[2rem] bg-white p-8 shadow-[0_20px_60px_rgba(0,0,0,0.06)] ring-1 ring-black/[0.04] sm:p-10">
+      <div className={marketingFormCardClass}>
         <p className="text-[0.875rem] font-semibold text-green">Application received</p>
-        <h2 className="headline-lg mt-3 max-w-[18ch] text-balance text-ink">
+        <h2 className="headline-lg mt-2 max-w-[18ch] text-balance text-ink">
           Your partnership intake is in review.
         </h2>
-        <p className="mt-4 text-[1.0625rem] leading-relaxed text-steel">
+        <p className="mt-3 text-[1.0625rem] leading-relaxed text-steel">
           Your Partner Application opened a capital-partner organization record for{" "}
           <span className="font-medium text-charcoal">{result.firmName}</span>. Vault will use
           this intake for diligence — not as a disposable marketing lead.
         </p>
-        <dl className="mt-8 space-y-3 border-t border-line pt-6 text-[0.9375rem]">
+        <dl className="mt-5 space-y-2.5 border-t border-line pt-4 text-[0.9375rem]">
           <div className="flex flex-wrap justify-between gap-2">
             <dt className="text-steel">Organization ID</dt>
             <dd className="font-mono text-charcoal">{result.organizationId}</dd>
@@ -109,13 +110,13 @@ export function PartnerApplicationForm() {
             <dd className="text-charcoal">pending_review</dd>
           </div>
         </dl>
-        <div className="mt-8 flex flex-wrap gap-3">
+        <div className="mt-5 flex flex-wrap gap-3">
           <Button href="/capital-partners/deployment">How Deployment Works</Button>
           <Button href="/capital-partners" variant="secondary">
             Why Partner With Vault
           </Button>
         </div>
-        <p className="mt-6 text-[0.875rem] text-steel">
+        <p className="mt-4 text-[0.875rem] text-steel">
           Questions before diligence begins?{" "}
           <Link href="/contact" className="font-medium text-green hover:text-green-hover">
             Contact Vault
@@ -127,18 +128,14 @@ export function PartnerApplicationForm() {
   }
 
   return (
-    <form
-      onSubmit={onSubmit}
-      noValidate
-      className="rounded-[2rem] bg-white p-8 shadow-[0_20px_60px_rgba(0,0,0,0.06)] ring-1 ring-black/[0.04] sm:p-10"
-    >
+    <form onSubmit={onSubmit} noValidate className={marketingFormCardClass}>
       <p className="text-[0.9375rem] leading-relaxed text-steel">
         Submitting opens a capital-partner organization for diligence. Vault reviews firm fit,
         mandate alignment, and reporting needs before activation — this is partnership intake, not
         a marketing lead capture.
       </p>
 
-      <div className="mt-8 grid gap-6 sm:grid-cols-2">
+      <div className="mt-5 grid gap-4 sm:grid-cols-2">
         <div className="sm:col-span-2">
           <label htmlFor="firmName" className={labelClass}>
             Firm name
@@ -237,7 +234,7 @@ export function PartnerApplicationForm() {
         </div>
       </div>
 
-      <div className="mt-8 flex flex-wrap items-center gap-4">
+      <div className="mt-5 flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={isSubmitting}>
           {isSubmitting ? "Submitting…" : "Submit Partner Application"}
         </Button>

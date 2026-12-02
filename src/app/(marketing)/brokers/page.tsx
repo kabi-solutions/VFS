@@ -54,9 +54,7 @@ export default function BrokersPage() {
               inventing LTVs.
             </p>
           </div>
-          <div className="rounded-[2rem] bg-white/95 px-6 py-8 shadow-[0_20px_60px_rgba(0,0,0,0.06)] sm:px-8">
-            <BrokerReferralForm />
-          </div>
+          <BrokerReferralForm />
         </div>
       </SoftStage>
 

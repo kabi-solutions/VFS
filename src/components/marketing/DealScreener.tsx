@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Button } from "@/components/ui/Button";
+import { marketingFormCardClass } from "@/components/marketing/formStyles";
 import {
   FIT_LOAN_SIZE_MAX,
   FIT_LOAN_SIZE_MIN,
@@ -83,7 +84,7 @@ export function DealScreener() {
     <div className="grid gap-8 lg:grid-cols-[1.1fr_0.9fr]">
       <form
         onSubmit={onCheck}
-        className="rounded-[2rem] bg-white px-6 py-8 shadow-[0_16px_50px_rgba(0,0,0,0.06)] ring-1 ring-black/[0.04] sm:px-8"
+        className={marketingFormCardClass}
       >
         <h2 className="text-[1.375rem] font-semibold tracking-[-0.02em] text-ink">
           Four fields. No credit decision.
@@ -91,7 +92,7 @@ export function DealScreener() {
         <p className="mt-2 text-[0.9375rem] leading-relaxed text-steel">
           Preliminary fit only — not underwriting, pricing, or approval.
         </p>
-        <div className="mt-6 space-y-4">
+        <div className="mt-5 space-y-3.5">
           <div>
             <label htmlFor="screener-address" className={labelClass}>
               Property address
@@ -166,7 +167,7 @@ export function DealScreener() {
         </div>
         <p className="mt-4 text-[0.8125rem] leading-relaxed text-steel">{FIT_CAPTION}</p>
       </form>
-      <div className="rounded-[2rem] bg-green-mist px-6 py-8 sm:px-8">
+      <div className="rounded-[1.75rem] bg-green-mist p-5 sm:p-6">
         <p className="text-[0.8125rem] font-semibold tracking-[0.06em] text-green uppercase">
           Is Vault the right fit for your project?
         </p>

@@ -6,6 +6,7 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
 import Link from "next/link";
 import { Button } from "@/components/ui/Button";
+import { marketingFormCardClass } from "@/components/marketing/formStyles";
 import { usesSupabaseData } from "@/lib/data/source";
 
 const schema = z.object({
@@ -71,18 +72,18 @@ export function BrokerReferralForm() {
 
   if (result) {
     return (
-      <div className="rounded-[2rem] bg-white p-8 shadow-[0_20px_60px_rgba(0,0,0,0.06)] ring-1 ring-black/[0.04] sm:p-10">
+      <div className={marketingFormCardClass}>
         <p className="text-[0.875rem] font-semibold text-green">Referral received</p>
-        <h2 className="headline-lg mt-3 max-w-[18ch] text-balance text-ink">
+        <h2 className="headline-lg mt-2 max-w-[18ch] text-balance text-ink">
           We have your broker referral.
         </h2>
-        <p className="mt-4 text-[1.0625rem] leading-relaxed text-steel">
+        <p className="mt-3 text-[1.0625rem] leading-relaxed text-steel">
           Vault logged an intake for <span className="font-medium text-charcoal">{result.firmName}</span>.
           Attribution stays on the file trail when the borrower Applies — use partner referral on the
           deal screener or Apply notes when helpful.
         </p>
         <p className="mt-4 font-mono text-[0.8125rem] text-steel">Referral ID {result.id}</p>
-        <div className="mt-8 flex flex-wrap gap-3">
+        <div className="mt-5 flex flex-wrap gap-3">
           <Button href="/apply">Borrower Apply</Button>
           <Button href="/screener" variant="secondary">
             Deal screener
@@ -93,11 +94,8 @@ export function BrokerReferralForm() {
   }
 
   return (
-    <form
-      onSubmit={onSubmit}
-      className="rounded-[2rem] bg-white p-8 shadow-[0_20px_60px_rgba(0,0,0,0.06)] ring-1 ring-black/[0.04] sm:p-10"
-    >
-      <div className="grid gap-5 sm:grid-cols-2">
+    <form onSubmit={onSubmit} className={marketingFormCardClass}>
+      <div className="grid gap-4 sm:grid-cols-2">
         <div className="sm:col-span-2">
           <label className={labelClass} htmlFor="firmName">
             Firm name
@@ -158,7 +156,7 @@ export function BrokerReferralForm() {
         </div>
       </div>
       {error ? <p className="mt-4 text-[0.875rem] text-red-700">{error}</p> : null}
-      <div className="mt-8 flex flex-wrap items-center gap-4">
+      <div className="mt-5 flex flex-wrap items-center gap-3">
         <Button type="submit" disabled={isSubmitting} shine>
           {isSubmitting ? "Submitting…" : "Submit referral"}
         </Button>
