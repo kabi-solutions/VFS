@@ -137,14 +137,15 @@ export function PortalShell({ children }: { children: React.ReactNode }) {
 
   const sidebar = (
     <div className="flex h-full flex-col">
-      <div className="flex h-14 items-center gap-3 border-b border-line px-4">
+      <div className="flex h-16 items-center gap-3 border-b border-line px-4">
         <Link href={firstNavHref(displayRole)} className="flex items-center" aria-label="Portal home">
           <Image
             src="/brand/vault-logo.png"
             alt="Vault Financial Services"
-            width={120}
-            height={32}
-            className="h-6 w-auto"
+            width={220}
+            height={60}
+            className="h-10 w-auto sm:h-11"
+            priority
           />
         </Link>
       </div>
