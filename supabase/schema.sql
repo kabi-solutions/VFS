@@ -92,6 +92,8 @@ create table public.organizations (
   status public.org_status not null default 'pending_review',
   website text,
   contact_email text,
+  lender_portal_url text,
+  lender_field_map jsonb,
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
 );

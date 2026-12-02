@@ -9,6 +9,9 @@ export const APPLY_PREFILL_KEYS = [
   "purchasePrice",
   "rehabBudget",
   "arv",
+  "creditScore",
+  "projectCount",
+  "fixFlipCount",
   "source",
 ] as const;
 
@@ -58,6 +61,18 @@ export const TIMELINE_OPTIONS = [
   { value: "90", label: "60–90 days", months: "3" },
   { value: "180", label: "3–6 months", months: "6" },
   { value: "flexible", label: "Flexible / exploring", months: "" },
+] as const;
+
+/** Estimated credit bands shown on the pre-approval screener (maps into Apply borrower field). */
+export const CREDIT_SCORE_OPTIONS = [
+  { value: "780+", label: "780+" },
+  { value: "740-779", label: "740–779" },
+  { value: "700-739", label: "700–739" },
+  { value: "660-699", label: "660–699" },
+  { value: "620-659", label: "620–659" },
+  { value: "580-619", label: "580–619" },
+  { value: "below-580", label: "Below 580" },
+  { value: "unsure", label: "Not sure" },
 ] as const;
 
 export function timelineToHoldMonths(timeline: string | undefined): string {

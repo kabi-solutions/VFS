@@ -10,6 +10,7 @@ import {
   FIT_CAPTION,
 } from "@/lib/config/fit-criteria";
 import {
+  CREDIT_SCORE_OPTIONS,
   TIMELINE_OPTIONS,
   buildApplyHref,
   isLoanType,
@@ -19,11 +20,17 @@ import type { LoanType } from "@/lib/types/database";
 
 type FitResult = "likely" | "edge" | "unclear";
 
-function evaluateFit(amount: number | null, loanType: string): FitResult {
+function evaluateFit(
+  amount: number | null,
+  loanType: string,
+  creditScore: string,
+): FitResult {
   if (amount == null || amount <= 0 || !loanType) return "unclear";
   if (amount < FIT_LOAN_SIZE_MIN * 0.5 || amount > FIT_LOAN_SIZE_MAX * 1.25) {
     return "edge";
   }
+  // Soft edge when estimated band is very low — never a hard reject.
+  if (creditScore === "below-580" || creditScore === "580-619") return "edge";
   if (amount >= FIT_LOAN_SIZE_MIN && amount <= FIT_LOAN_SIZE_MAX) return "likely";
   return "edge";
 }
@@ -31,15 +38,15 @@ function evaluateFit(amount: number | null, loanType: string): FitResult {
 const fitCopy: Record<FitResult, { title: string; body: string }> = {
   likely: {
     title: "This looks like a conversation Vault can take.",
-    body: "Based on loan size and product shape alone — not credit, collateral, or licensing. Apply so the team can review the full package.",
+    body: "Based on size, product shape, and what you shared — not a credit decision. Apply so the team can review the full package, or we will follow up personally.",
   },
   edge: {
-    title: "Possible edge case — still worth a file or a call.",
-    body: "Size or structure may sit outside the typical range. That is not a denial. Talk to Vault or start a file with context.",
+    title: "We’d like to talk with you personally.",
+    body: "Something in this deal sits outside the typical range — that is not a rejection. A Vault team member will reach out to walk through options and next steps with you.",
   },
   unclear: {
-    title: "Add a few details to see a preliminary fit read.",
-    body: "Address, loan type, amount, and timeline help us route the conversation. No indication here is an approval.",
+    title: "Add a few details so we can point you the right way.",
+    body: "Address, loan type, amount, timeline, credit band, and experience help us route a personal conversation. Nothing here is an approval or a denial.",
   },
 };
 
@@ -53,6 +60,9 @@ export function DealScreener() {
   const [loanType, setLoanType] = useState<LoanType | "">("");
   const [amount, setAmount] = useState("");
   const [timeline, setTimeline] = useState("");
+  const [creditScore, setCreditScore] = useState("");
+  const [projectCount, setProjectCount] = useState("");
+  const [fixFlipCount, setFixFlipCount] = useState("");
   const [submitted, setSubmitted] = useState(false);
 
   const amountNum = useMemo(() => {
@@ -60,7 +70,7 @@ export function DealScreener() {
     return Number.isFinite(n) ? n : null;
   }, [amount]);
 
-  const fit = evaluateFit(amountNum, loanType);
+  const fit = evaluateFit(amountNum, loanType, creditScore);
   const copy = fitCopy[submitted ? fit : "unclear"];
 
   function onCheck(e: React.FormEvent) {
@@ -75,6 +85,9 @@ export function DealScreener() {
       loanType: loanType || undefined,
       amount: amount.trim() || undefined,
       timeline: timeline || undefined,
+      creditScore: creditScore || undefined,
+      projectCount: projectCount.trim() || undefined,
+      fixFlipCount: fixFlipCount.trim() || undefined,
       source: "screener",
     });
     router.push(href);
@@ -87,7 +100,7 @@ export function DealScreener() {
         className={marketingFormCardClass}
       >
         <h2 className="text-[1.375rem] font-semibold tracking-[-0.02em] text-ink">
-          Four fields. No credit decision.
+          A few details. No credit decision.
         </h2>
         <p className="mt-2 text-[0.9375rem] leading-relaxed text-steel">
           Preliminary fit only — not underwriting, pricing, or approval.
@@ -158,6 +171,52 @@ export function DealScreener() {
               ))}
             </select>
           </div>
+          <div>
+            <label htmlFor="screener-credit" className={labelClass}>
+              Estimated credit score
+            </label>
+            <select
+              id="screener-credit"
+              className={fieldClass}
+              value={creditScore}
+              onChange={(e) => setCreditScore(e.target.value)}
+            >
+              <option value="">Select band…</option>
+              {CREDIT_SCORE_OPTIONS.map((o) => (
+                <option key={o.value} value={o.value}>
+                  {o.label}
+                </option>
+              ))}
+            </select>
+          </div>
+          <div className="grid gap-3.5 sm:grid-cols-2">
+            <div>
+              <label htmlFor="screener-projects" className={labelClass}>
+                How many projects completed?
+              </label>
+              <input
+                id="screener-projects"
+                className={fieldClass}
+                inputMode="numeric"
+                value={projectCount}
+                onChange={(e) => setProjectCount(e.target.value)}
+                placeholder="e.g. 4"
+              />
+            </div>
+            <div>
+              <label htmlFor="screener-flips" className={labelClass}>
+                How many fix-and-flips?
+              </label>
+              <input
+                id="screener-flips"
+                className={fieldClass}
+                inputMode="numeric"
+                value={fixFlipCount}
+                onChange={(e) => setFixFlipCount(e.target.value)}
+                placeholder="e.g. 2"
+              />
+            </div>
+          </div>
         </div>
         <div className="mt-6 flex flex-wrap gap-3">
           <Button type="submit">Check fit</Button>
@@ -177,12 +236,31 @@ export function DealScreener() {
         <p className="mt-3 text-[1.0625rem] leading-relaxed text-charcoal">{copy.body}</p>
         {submitted ? (
           <div className="mt-6">
-            <Button type="button" shine onClick={onStartFile}>
-              Apply now with these details
-            </Button>
-            <p className="mt-3 text-[0.8125rem] text-steel">
-              Never a promise of approval. Terms are evaluated deal by deal.
-            </p>
+            {fit === "edge" ? (
+              <>
+                <p className="rounded-2xl bg-white/70 px-4 py-3 text-[0.9375rem] leading-relaxed text-charcoal">
+                  Expect a personal note from Vault — we will contact you to understand the deal
+                  and help you decide what makes sense. You can also start a file now if you prefer.
+                </p>
+                <div className="mt-4 flex flex-wrap gap-3">
+                  <Button type="button" shine onClick={onStartFile}>
+                    Start a file anyway
+                  </Button>
+                  <Button href="/contact" variant="secondary">
+                    Prefer to talk first
+                  </Button>
+                </div>
+              </>
+            ) : (
+              <>
+                <Button type="button" shine onClick={onStartFile}>
+                  Apply now with these details
+                </Button>
+                <p className="mt-3 text-[0.8125rem] text-steel">
+                  Never a promise of approval. Terms are evaluated deal by deal.
+                </p>
+              </>
+            )}
           </div>
         ) : null}
       </div>

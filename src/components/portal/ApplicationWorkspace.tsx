@@ -31,6 +31,7 @@ import {
   getDocumentDownloadUrl,
   getUserById,
   listOrganizationsLocalFallback,
+  listOrgsByType,
   listStaffByRole,
   uploadApplicationDocument,
 } from "@/lib/data/applications";
@@ -40,7 +41,7 @@ import {
   loanTypeLabels,
 } from "@/lib/labels/status-labels";
 import { CreditCheckPanel } from "@/components/portal/CreditCheckPanel";
-import { PackageCompletenessPanel } from "@/components/portal/PackageCompletenessPanel";
+import { LenderHandoffPanel } from "@/components/portal/LenderHandoffPanel";
 import { PackageContinuationForm } from "@/components/portal/PackageContinuationForm";
 import type { CreditCheck } from "@/lib/credit-check/types";
 import type {
@@ -154,15 +155,20 @@ export function ApplicationWorkspace({ role }: { role: WorkspaceRole }) {
     setBorrower(detail.borrower);
     if (!detail.application) return;
 
-    const [procs, lenderUsers, escrowUsers] = await Promise.all([
-      listStaffByRole("processor"),
-      listStaffByRole("lender"),
-      listStaffByRole("escrow"),
-    ]);
+    const [procs, lenderUsers, escrowUsers, lenderOrgs, processorOrgs, escrowOrgs] =
+      await Promise.all([
+        listStaffByRole("processor"),
+        listStaffByRole("lender"),
+        listStaffByRole("escrow"),
+        listOrgsByType("lender").catch(() => [] as Organization[]),
+        listOrgsByType("processor").catch(() => [] as Organization[]),
+        listOrgsByType("escrow").catch(() => [] as Organization[]),
+      ]);
     setProcessors(procs);
     setLenders(lenderUsers);
     setEscrows(escrowUsers);
-    setAllOrgs(listOrganizationsLocalFallback());
+    const fetchedOrgs = [...lenderOrgs, ...processorOrgs, ...escrowOrgs];
+    setAllOrgs(fetchedOrgs.length ? fetchedOrgs : listOrganizationsLocalFallback());
     setSelectedProcessor(
       (prev) => prev || detail.application!.assigned_processor_id || procs[0]?.id || "",
     );
@@ -274,8 +280,6 @@ export function ApplicationWorkspace({ role }: { role: WorkspaceRole }) {
         />
       </div>
 
-      <PackageCompletenessPanel app={app} docTypes={docs.map((d) => d.doc_type)} />
-
       {role === "borrower" ? (
         <PackageContinuationForm
           app={app}
@@ -285,6 +289,10 @@ export function ApplicationWorkspace({ role }: { role: WorkspaceRole }) {
             setMessage("Package updated.");
           }}
         />
+      ) : null}
+
+      {role === "vault" || role === "processor" ? (
+        <LenderHandoffPanel app={app} orgs={allOrgs} />
       ) : null}
 
       <section className="mt-10 rounded-[var(--radius-panel)] bg-white p-5 shadow-[var(--shadow-card)] ring-1 ring-[var(--card-ring)] sm:p-6">

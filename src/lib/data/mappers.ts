@@ -41,6 +41,9 @@ export function mapOrganization(row: Record<string, unknown>): Organization {
     status: row.status as Organization["status"],
     website: row.website != null ? String(row.website) : null,
     contact_email: row.contact_email != null ? String(row.contact_email) : null,
+    lender_portal_url:
+      row.lender_portal_url != null ? String(row.lender_portal_url) : null,
+    lender_field_map: row.lender_field_map ?? null,
     created_at: String(row.created_at),
     updated_at: String(row.updated_at),
   };

@@ -97,12 +97,12 @@ Vault UI also exposes a **Demo override** chip strip for forced status jumps (de
 **Draft:** `applyDraftStore` persists package locally; resume prompt on return.  
 **Soft vs hard:** Soft package gaps never block submit. Hard gates block Next/Submit only on Deal phase items below.
 
-### 4.0 Soft-completeness engine
+### 4.0 Soft-completeness engine (ops backend; not borrower-facing)
 
 - Function: `getPackageCompleteness(pkg, loanType, docTypes)` in `src/lib/apply/package.ts`.
-- Severity: items are `required_for_package` (soft) or conceptually recommended; UI shows missing list + percent.
-- On submit / package save: `loan_applications.package_complete = (missing.length === 0)`.
-- Portal: `PackageCompletenessPanel` + borrower `PackageContinuationForm`.
+- Severity: items are `required_for_package` (soft) or conceptually recommended.
+- On submit / package save: `loan_applications.package_complete = (missing.length === 0)` — retained for ops / reporting.
+- **Borrower / application UI:** do **not** surface Package completeness meters, “N items outstanding,” or missing-item badges. Borrower portal uses `PackageContinuationForm` without a completeness panel.
 
 ### 4.1 Phase: Your deal (~2 minutes) — hard gates
 
@@ -374,6 +374,19 @@ Also on `initial_review`: **Assign processor** (select processor **person** → 
 | **Effects** | Status → `underwriting`; note “Package submitted to lender for underwriting.” |
 | **Next** | Lender conditions / CTC / deny |
 
+### 5.8a External lender website handoff (no lender Vault login)
+
+Many lenders intake files on **their own** online submission sites. Vault login is **not** required for that path.
+
+| | |
+| --- | --- |
+| **Who** | Vault or Processor on a file workspace |
+| **UI** | **Submit to lender portal** panel (`LenderHandoffPanel`) — prepare handoff export; open portal when URL is set |
+| **Config** | Per lender org: `organizations.lender_portal_url` + optional `lender_field_map` jsonb; stubs also in `src/lib/lender-handoff/config.ts` |
+| **Service** | `buildLenderHandoffExport` → JSON / CSV / clipboard + browser-fill instructions from configurable selectors (best-effort; **does not scrape** live pages without a client URL) |
+| **Admin** | `/portal/vault/organizations` — paste portal URL when the client provides links; mappings remain placeholders until then |
+| **Note** | Internal **Submit to lender** (status → underwriting) remains available for Vault-portal lenders; external handoff is additive |
+
 ### 5.9 Issue conditions
 
 | | |
@@ -619,9 +632,13 @@ Caption: “These are fit criteria, not an offer of credit…”
 | Loan type | **Yes** (form `required`) |
 | Requested loan amount | **Yes** |
 | Funding timeline | **Yes** — Within 30 days / 30–60 / 60–90 / 3–6 months / Flexible |
+| Estimated credit score | Optional band (`CREDIT_SCORE_OPTIONS`) → Apply `borrower.estimated_credit_score` |
+| Projects completed | Optional count → Apply package `notes` (screener experience line) |
+| Fix-and-flips | Optional count → Apply package `notes` |
 
-**Algorithm:** amount + loan type → `likely` (in $[100k, 50M]), `edge` (< half min or > 1.25× max, or between half-min and min / max and 1.25× max), `unclear` (missing). **Not a credit decision.**  
-**Next:** Apply with query prefill (`address`, `loanType`, `amount`, `timeline`, `source=screener`).
+**Algorithm:** amount + loan type (+ very-low credit band as soft edge) → `likely` (in $[100k, 50M]), `edge` (< half min or > 1.25× max, between half-min and min / max and 1.25× max, or low credit band), `unclear` (missing). **Not a credit decision.**  
+**Soft contact (not rejection):** `edge` (and any deny-ish path) copy says Vault will reach out personally — never “rejected.”  
+**Next:** Apply with query prefill (`address`, `loanType`, `amount`, `timeline`, `creditScore`, `projectCount`, `fixFlipCount`, `source=screener`).
 
 ### 11.3 Calculators
 
@@ -661,9 +678,10 @@ Inbox: `/portal/{role}/notifications`. Optional Resend + Slack via env.
 
 | Capability | Where | Notes |
 | --- | --- | --- |
-| Package completeness | `getPackageCompleteness` | Soft gaps; `package_complete` boolean |
+| Package completeness | `getPackageCompleteness` | Soft gaps; `package_complete` boolean (ops; not borrower UI) |
 | Ground-up forcing | `resolveForcedGroundUpLoanType` | Level 5, 50%+ expansion, requesting ground-up |
-| Fit / screener | `DealScreener` + `fit-criteria.ts` | Size/product shape only |
+| Fit / screener | `DealScreener` + `fit-criteria.ts` | Size/product/experience soft read; personal-contact on edge |
+| Lender portal handoff | `src/lib/lender-handoff/*` + `LenderHandoffPanel` | External intake URL + export; no lender Vault login |
 | Calculators | `src/components/marketing/tools/*` | Client-side; no UW commitment |
 | Draw defaults | actions `DEFAULT_DRAWS` | 25/35/25/15 of loan amount |
 | LOI PDF | `buildLoiPdf` | `documents` + `loi_documents` |
@@ -678,7 +696,7 @@ Inbox: `/portal/{role}/notifications`. Optional Resend + Slack via env.
 
 ## 14. Apply prefill keys
 
-From screener/calculators: `address`, `loanType`, `amount`, `timeline`, `purchasePrice`, `rehabBudget`, `arv`, `source` → `/apply?...` (`apply-prefill.ts`). Timeline maps to `strategy.anticipated_hold_months` when known.
+From screener/calculators: `address`, `loanType`, `amount`, `timeline`, `purchasePrice`, `rehabBudget`, `arv`, `creditScore`, `projectCount`, `fixFlipCount`, `source` → `/apply?...` (`apply-prefill.ts`). Timeline maps to `strategy.anticipated_hold_months` when known. `creditScore` prefills `borrower.estimated_credit_score`; experience counts append a screener line to package `notes`.
 
 ### 14.1 Returning-borrower contact prefill
 

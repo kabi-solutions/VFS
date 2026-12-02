@@ -38,6 +38,8 @@ export function submitCapitalPartnerApplication(
     status: "pending_review",
     website: null,
     contact_email: input.email.trim().toLowerCase(),
+    lender_portal_url: null,
+    lender_field_map: null,
     created_at: now,
     updated_at: now,
   };

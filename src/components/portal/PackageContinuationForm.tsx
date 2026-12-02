@@ -15,7 +15,6 @@ import {
   ProfilePropertyDetailPanel,
   ProfileStrategyPanel,
 } from "@/components/apply/ApplyPhasePanels";
-import { PackageMeter } from "@/components/apply/PackageMeter";
 import { needsContractorPackage } from "@/components/apply/ContractorFields";
 import { Button } from "@/components/ui/Button";
 import {
@@ -24,7 +23,6 @@ import {
   emptyContractor,
   needsConstructionBudgetPackage,
   type ApplicationPackage,
-  type CompletenessItem,
   type LoanRequestInfo,
   type StrategyInfo,
   type SubjectPropertyInfo,
@@ -62,27 +60,13 @@ const SECTIONS: Array<{ id: SectionId; label: string }> = [
   { id: "contractor", label: "Contractor" },
 ];
 
-function sectionForItem(item: CompletenessItem): SectionId {
-  const id = item.id;
-  if (id.startsWith("borrower") || id.startsWith("co_borrower")) return "borrower";
-  if (id.startsWith("decl")) return "declarations";
-  if (id.startsWith("subject.") || id.startsWith("loan.") || id.startsWith("vesting")) return "details";
-  if (id.startsWith("interior") || id.startsWith("escrow") || id.startsWith("insurance")) return "contacts";
-  if (id.startsWith("strategy")) return "strategy";
-  if (id.startsWith("track")) return "track";
-  if (id.startsWith("sreo")) return "sreo";
-  if (id.startsWith("budget") || id.startsWith("construction")) return "budget";
-  if (id.startsWith("contractor")) return "contractor";
-  return "borrower";
-}
-
 type Props = {
   app: LoanApplication;
   docTypes?: string[];
   onSaved?: (app: LoanApplication) => void;
 };
 
-export function PackageContinuationForm({ app, docTypes = [], onSaved }: Props) {
+export function PackageContinuationForm({ app, docTypes: _docTypes = [], onSaved }: Props) {
   const [pkg, setPkg] = useState<ApplicationPackage>(() => app.package ?? emptyApplicationPackage());
   const [loanType] = useState<LoanType>(app.loan_type);
   const [section, setSection] = useState<SectionId>("borrower");
@@ -161,21 +145,14 @@ export function PackageContinuationForm({ app, docTypes = [], onSaved }: Props) 
             Continue your package
           </h2>
           <p className="mt-2 max-w-[40rem] text-[0.9375rem] leading-relaxed text-steel">
-            You already submitted. Fill what is still missing here — we keep a live completeness
-            meter as you go.
+            You already submitted. Update any section below and save — the team will follow up if
+            anything else is needed.
           </p>
         </div>
         <Button type="button" shine onClick={save} disabled={saving}>
           {saving ? "Saving…" : "Save package"}
         </Button>
       </div>
-      <PackageMeter
-        className="mt-6"
-        pkg={pkg}
-        loanType={loanType}
-        docTypes={docTypes}
-        onJump={(item) => setSection(sectionForItem(item))}
-      />
       {message ? (
         <p className="mt-4 text-[0.875rem] font-medium text-green" role="status">
           {message}

@@ -21,7 +21,6 @@ import {
   ProfileStrategyPanel,
   type HardErrors,
 } from "@/components/apply/ApplyPhasePanels";
-import { PackageMeter } from "@/components/apply/PackageMeter";
 import { needsContractorPackage } from "@/components/apply/ContractorFields";
 import { formCardClass, formCardWideClass, stickyFooterClass } from "@/components/apply/fieldStyles";
 import { Button } from "@/components/ui/Button";
@@ -37,12 +36,10 @@ import {
   emptyBorrowerParty,
   emptyConstructionBudget,
   emptyContractor,
-  getPackageCompleteness,
   groundUpForceReason,
   needsConstructionBudgetPackage,
   resolveForcedGroundUpLoanType,
   type ApplicationPackage,
-  type CompletenessItem,
   type LoanRequestInfo,
   type StrategyInfo,
   type SubjectPropertyInfo,
@@ -100,8 +97,17 @@ function formatSavedAt(iso: string | null): string {
 function buildPrefillPackage(prefill?: ApplyPrefill): ApplicationPackage {
   const base = emptyApplicationPackage();
   if (!prefill) return base;
+  const experienceBits = [
+    prefill.projectCount ? `Projects completed: ${prefill.projectCount}` : "",
+    prefill.fixFlipCount ? `Fix-and-flips: ${prefill.fixFlipCount}` : "",
+  ].filter(Boolean);
   return {
     ...base,
+    borrower: {
+      ...base.borrower,
+      estimated_credit_score:
+        prefill.creditScore || base.borrower.estimated_credit_score,
+    },
     subject_property: {
       ...base.subject_property,
       address: prefill.address || base.subject_property.address,
@@ -121,6 +127,11 @@ function buildPrefillPackage(prefill?: ApplyPrefill): ApplicationPackage {
         ? `Screener timeline: ${prefill.timeline}`
         : base.strategy.exit_strategy_detail,
     },
+    notes: experienceBits.length
+      ? [base.notes, `Screener experience — ${experienceBits.join("; ")}`]
+          .filter(Boolean)
+          .join("\n")
+      : base.notes,
   };
 }
 
@@ -168,31 +179,6 @@ function flatPath(phases: ApplyPhase[]): Location[] {
   return phases.flatMap((p) => p.subSteps.map((s) => ({ phaseId: p.id, subStepId: s.id })));
 }
 
-function jumpTargetForItem(item: CompletenessItem): Location {
-  const id = item.id;
-  if (id.startsWith("borrower") || id.startsWith("co_borrower")) {
-    return { phaseId: "profile", subStepId: "borrower" };
-  }
-  if (id.startsWith("decl") || id.includes("ecoa") || id.includes("credit")) {
-    return { phaseId: "profile", subStepId: "declarations" };
-  }
-  if (id.startsWith("subject.") || id.startsWith("loan.") || id.startsWith("vesting")) {
-    return { phaseId: "profile", subStepId: "details" };
-  }
-  if (id.startsWith("interior") || id.startsWith("escrow") || id.startsWith("insurance")) {
-    return { phaseId: "profile", subStepId: "contacts" };
-  }
-  if (id.startsWith("strategy")) return { phaseId: "profile", subStepId: "strategy" };
-  if (id.startsWith("track")) return { phaseId: "package", subStepId: "track" };
-  if (id.startsWith("sreo")) return { phaseId: "package", subStepId: "sreo" };
-  if (id.startsWith("budget") || id.startsWith("construction")) {
-    return { phaseId: "package", subStepId: "budget" };
-  }
-  if (id.startsWith("contractor")) return { phaseId: "package", subStepId: "contractor" };
-  if (id.startsWith("doc.")) return { phaseId: "package", subStepId: "documents" };
-  return { phaseId: "profile", subStepId: "borrower" };
-}
-
 export function ApplyWizard({
   priorApplicationId,
   prefill,
@@ -227,8 +213,6 @@ export function ApplyWizard({
     applicationId: string;
     email: string;
     portalPassword?: string;
-    missingLabels: string[];
-    packageComplete: boolean;
     uploadWarning?: string;
   } | null>(null);
 
@@ -584,20 +568,12 @@ export function ApplyWizard({
         }
       }
 
-      const completeness = getPackageCompleteness(
-        finalPkg,
-        loanType,
-        validDocs.map((d) => d.doc_type),
-      );
-
       applyDraftStore.remove(draftId);
       setResult({
         referenceCode: application.reference_code,
         applicationId: application.id,
         email: user.email,
         portalPassword: issuedPassword || portalPassword.trim() || undefined,
-        missingLabels: completeness.missing.map((m) => m.label),
-        packageComplete: application.package_complete,
         uploadWarning: uploadFailures.length
           ? `${uploadFailures.length} file${uploadFailures.length === 1 ? "" : "s"} failed to upload — re-upload in the portal: ${uploadFailures.join("; ")}`
           : undefined,
@@ -691,7 +667,7 @@ export function ApplyWizard({
         <p className="mt-4 text-[1.0625rem] leading-relaxed text-steel">
           Welcome to Vector by Vault. Access was created for{" "}
           <span className="font-medium text-charcoal">{result.email}</span>. Finish your package in
-          the borrower workspace — we will show what is still missing. Watch{" "}
+          the borrower workspace anytime. Watch{" "}
           <span className="font-medium text-charcoal">Notifications</span> in the portal for
           information requests and status updates.
         </p>
@@ -715,32 +691,7 @@ export function ApplyWizard({
               </p>
             </div>
           ) : null}
-          <div className="flex flex-wrap justify-between gap-2">
-            <dt className="text-steel">Package</dt>
-            <dd className="text-charcoal">
-              {result.packageComplete
-                ? "Complete"
-                : `${result.missingLabels.length} items to follow up`}
-            </dd>
-          </div>
         </dl>
-        {!result.packageComplete && result.missingLabels.length > 0 ? (
-          <div className="mt-6 rounded-[1.5rem] bg-paper/80 px-5 py-4">
-            <p className="text-[0.9375rem] font-semibold text-ink">
-              Missing for package completeness
-            </p>
-            <ul className="mt-3 max-h-48 space-y-1.5 overflow-y-auto text-[0.875rem] text-charcoal">
-              {result.missingLabels.slice(0, 12).map((label) => (
-                <li key={label}>· {label}</li>
-              ))}
-              {result.missingLabels.length > 12 ? (
-                <li className="text-steel">
-                  · +{result.missingLabels.length - 12} more in the portal
-                </li>
-              ) : null}
-            </ul>
-          </div>
-        ) : null}
         <div className="mt-8 flex flex-wrap gap-3">
           <Button href={`/portal/borrower/applications/${result.applicationId}`} shine>
             Open my portal
@@ -754,7 +705,6 @@ export function ApplyWizard({
   }
 
   const atDealContact = location.phaseId === "deal" && location.subStepId === "contact";
-  const showMeter = location.phaseId === "profile" || location.phaseId === "package";
   const shared = {
     pkg,
     loanType,
@@ -787,16 +737,6 @@ export function ApplyWizard({
           Starting a new application linked to prior file{" "}
           <span className="font-mono text-[0.875rem]">{priorApplicationId}</span>.
         </p>
-      ) : null}
-
-      {showMeter ? (
-        <PackageMeter
-          className="mt-6"
-          pkg={pkg}
-          loanType={loanType}
-          docTypes={pendingDocs.filter((d) => !d.error).map((d) => d.doc_type)}
-          onJump={(item) => goTo(jumpTargetForItem(item))}
-        />
       ) : null}
 
       <div className="sr-only" aria-live="polite" aria-atomic="true">

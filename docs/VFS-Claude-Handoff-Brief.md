@@ -147,9 +147,9 @@ Six-step image-led lifecycle (marketing language): Application → Initial revie
 
 ### Package completeness
 
-- Helper: `getPackageCompleteness()` in `src/lib/apply/package.ts` (on package branches).
-- Portal: `PackageCompletenessPanel` on application workspaces — groups missing soft items for ops/follow-up.
-- `package` JSON + `package_complete` boolean on `loan_applications` (schema + types on package branches).
+- Helper: `getPackageCompleteness()` in `src/lib/apply/package.ts` (ops/backend).
+- Borrower / application UI does **not** show completeness meters or “N items outstanding.”
+- `package` JSON + `package_complete` boolean on `loan_applications` retained for ops.
 
 ### Notable domain rules already encoded
 
@@ -298,7 +298,7 @@ Copy/paste into Claude for follow-on work:
 | Schema | `supabase/schema.sql` |
 | Types | `src/lib/types/database.ts` |
 | Package model (WIP branches) | `src/lib/apply/package.ts`, `src/components/apply/*` |
-| Completeness UI (WIP) | `src/components/portal/PackageCompletenessPanel.tsx` |
+| Lender portal handoff | `src/lib/lender-handoff/*` + `LenderHandoffPanel` |
 | Deploy gate | `.cursor/rules/vfs-deploy-gate.mdc` |
 
 ---

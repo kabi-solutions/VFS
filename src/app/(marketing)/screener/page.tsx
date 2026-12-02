@@ -8,7 +8,7 @@ import { images } from "@/lib/marketing/images";
 export const metadata: Metadata = {
   title: "Is Vault the Right Fit for Your Project?",
   description:
-    "Give us 2 minutes for a preliminary pre-approval read. Four fields. No credit decision.",
+    "Give us 2 minutes for a preliminary pre-approval read. A few details. No credit decision.",
 };
 
 export default function ScreenerPage() {
@@ -17,7 +17,7 @@ export default function ScreenerPage() {
       <PageHero
         eyebrow="Pre-approval screener"
         title="Is Vault the right fit for your project?"
-        description="Give us 2 minutes and we’ll give you a pre-approval. Four fields. No credit decision."
+        description="Give us 2 minutes and we’ll give you a pre-approval. A few details — including credit band and experience. No credit decision."
         image={images.investor}
         tone="white"
       />
@@ -28,7 +28,7 @@ export default function ScreenerPage() {
 
       <VisualSplit
         title="What this screener is — and isn’t"
-        body="Four fields help you see whether Vault’s private-credit path is worth a full Apply. It is not a hard credit decision, rate quote, or guarantee of approval."
+        body="These fields help you see whether Vault’s private-credit path is worth a full Apply. It is not a hard credit decision, rate quote, or guarantee of approval. If the deal sits outside a typical range, Vault reaches out personally — never a blunt rejection on this page."
         image={images.courtyard}
         tone="paper"
         reverse

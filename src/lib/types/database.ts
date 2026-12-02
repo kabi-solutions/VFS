@@ -59,6 +59,10 @@ export interface Organization {
   status: OrgStatus;
   website: string | null;
   contact_email: string | null;
+  /** External lender intake URL — no Vault login required for handoff. */
+  lender_portal_url: string | null;
+  /** Optional field-map JSON (selectors / labels); null uses default stub map. */
+  lender_field_map: unknown | null;
   created_at: string;
   updated_at: string;
 }
